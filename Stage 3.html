@@ -1,0 +1,1123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Intramuros Chronicles: Manila Cathedral</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body { background:#110e08; display:flex; flex-direction:column; align-items:center; justify-content:flex-start; min-height:100vh; font-family:'Courier New',monospace; user-select:none; padding:16px; }
+#game-wrap { position:relative; border:2px solid #8b6914; box-shadow:0 0 32px #8b691466; }
+canvas { display:block; image-rendering:pixelated; }
+#interact-prompt {
+  position:absolute; top:12px; right:12px;
+  background:rgba(10,7,3,0.90); border:1px solid #c9a84c; border-radius:3px;
+  padding:6px 12px; font-size:12px; color:#f0e060; letter-spacing:1px;
+  pointer-events:none; opacity:0; transition:opacity 0.18s;
+}
+#interact-prompt.show { opacity:1; }
+#hud {
+  position:absolute; top:12px; left:12px;
+  background:rgba(10,7,3,0.82); border:1px solid #6b4f10; border-radius:3px;
+  padding:6px 12px; font-size:11px; color:#c9a84c; letter-spacing:1px; pointer-events:none;
+}
+#dialogue {
+  position:absolute; bottom:0; left:0; right:0;
+  background:rgba(6,4,1,0.97); border-top:2px solid #c9a84c;
+  padding:12px 18px 14px;
+  transform:translateY(100%); transition:transform 0.2s ease;
+  pointer-events:none;
+}
+
+#cutscene-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: none;
+}
+
+#cutscene-overlay.show {
+  display: block;
+}
+
+.cutscene-bg-dark {
+  position: absolute;
+  inset: 0;
+  background: rgba(0,0,0,0.45);
+  animation: fadeIn 0.25s ease;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.portrait {
+  position: absolute;
+  bottom: 130px;
+  max-height: 72%;
+  image-rendering: auto;
+  filter: drop-shadow(0 8px 20px rgba(0,0,0,0.5));
+}
+
+.portrait.left {
+  left: 20px;
+}
+
+.portrait.right {
+  right: 20px;
+}
+
+.cutscene-box {
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  bottom: 18px;
+  min-height: 140px;
+  background: #e8d7b5;
+  border: 4px solid #4a2d14;
+  box-shadow: 0 0 0 2px #b58a52 inset;
+  padding: 18px 20px 14px;
+}
+
+#cutscene-name {
+  display: inline-block;
+  margin-bottom: 10px;
+  background: #4a2d14;
+  color: #fff2d0;
+  padding: 8px 18px;
+  font-size: 24px;
+  font-weight: bold;
+}
+
+#cutscene-text {
+  color: #3a2917;
+  font-size: 24px;
+  line-height: 1.45;
+  font-weight: 600;
+}
+
+#cutscene-sub {
+  margin-top: 10px;
+  color: #7a5a34;
+  font-size: 12px;
+  letter-spacing: 1px;
+}
+
+.hidden {
+  display: none;
+}
+
+.stage-intro {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  background:
+    linear-gradient(to bottom, rgba(5,5,5,0.55), rgba(0,0,0,0.82)),
+    rgba(0,0,0,0.45);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  opacity: 1;
+  transition: opacity 0.9s ease;
+}
+
+.stage-intro.hidden {
+  display: none !important;
+}
+
+.stage-intro-content {
+  text-align: center;
+  color: #f5ecd9;
+  font-family: Georgia, "Times New Roman", serif;
+  transform: translateY(18px) scale(0.98);
+  opacity: 0;
+  animation: introFadeUp 1.1s ease forwards;
+  text-shadow: 0 2px 10px rgba(0,0,0,0.55);
+  padding: 20px 30px;
+  max-width: 800px;
+}
+
+@keyframes introFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+#stageIntroGameTitle {
+  font-size: 18px;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  color: #b89b5e;
+  margin-bottom: 14px;
+  opacity: 0.95;
+}
+
+#stageIntroTitle {
+  font-size: 56px;
+  line-height: 1.1;
+  margin: 0;
+  color: #f8f1df;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+}
+
+.stage-intro-divider {
+  width: 240px;
+  height: 2px;
+  background: linear-gradient(to right, transparent, #d4af37, transparent);
+  margin: 22px auto 20px;
+  opacity: 0.95;
+}
+
+#stageIntroObjective {
+  font-size: 18px;
+  line-height: 1.6;
+  color: #d7c7a3;
+  margin-top: 0;
+}
+
+.stage-intro-skip {
+  margin-top: 22px;
+  font-size: 13px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: #9f8d69;
+  opacity: 0.85;
+}
+
+@media (max-width: 768px) {
+  #stageIntroTitle {
+    font-size: 34px;
+  }
+
+  #stageIntroGameTitle {
+    font-size: 14px;
+    letter-spacing: 3px;
+  }
+
+  #stageIntroObjective {
+    font-size: 15px;
+  }
+}
+
+#game-header {
+  text-align: center;
+  margin-bottom: 12px;
+  letter-spacing: 3px;
+}
+
+.super-title {
+  font-size: 14px;
+  color: #7a6522;
+  margin-bottom: 6px;
+}
+
+.super-title::before,
+.super-title::after {
+  content: ' ✦ ';
+  color: #7a6522;
+}
+
+#stage-title-display {
+  font-size: 22px;
+  text-transform: uppercase;
+  color: #d4af37;
+  letter-spacing: 2px;
+}
+
+#dialogue.open { transform:translateY(0); pointer-events:auto; }
+#dlg-name { font-size:13px; color:#f0d060; letter-spacing:2px; text-transform:uppercase; margin-bottom:5px; border-bottom:1px solid #6b4f1060; padding-bottom:4px; }
+#dlg-text { font-size:12px; color:#d4c080; line-height:1.75; }
+#dlg-sub  { font-size:10px; color:#7a6030; margin-top:6px; letter-spacing:1px; }
+#dpad { display:none; margin-top:10px; flex-direction:column; align-items:center; gap:4px; }
+@media (pointer:coarse) { #dpad { display:flex; } }
+.drow { display:flex; gap:4px; }
+.dbtn { width:50px; height:50px; background:rgba(20,15,5,0.92); border:1px solid #6b4f10; border-radius:5px; color:#c9a84c; font-size:20px; display:flex; align-items:center; justify-content:center; cursor:pointer; touch-action:none; }
+#ebtn { margin-top:8px; background:rgba(20,15,5,0.92); border:1px solid #c9a84c; border-radius:5px; color:#f0e060; font-size:12px; letter-spacing:2px; padding:10px 28px; cursor:pointer; touch-action:none; }
+</style>
+</head>
+<body>
+<div id="game-header">
+  <div class="super-title">INTRAMUROS CHRONICLES</div>
+  <div id="stage-title-display">STAGE 3 — MANILA CATHEDRAL</div>
+</div>
+<div id="game-wrap">
+  <canvas id="gc"></canvas>
+
+  <div id="stageIntro" class="stage-intro">
+    <div class="stage-intro-content">
+      <h2 id="stageIntroGameTitle">Intramuros Chronicles</h2>
+      <h1 id="stageIntroTitle">Stage 3 – Manila Cathedral</h1>
+      <div class="stage-intro-divider"></div>
+      <p id="stageIntroObjective">Objective: Find all 10 antiques and return to the entrance door</p>
+      <p class="stage-intro-skip">Press any key to continue</p>
+    </div>
+  </div>
+
+  <div id="hud">Found: <span id="sn">0</span> / 10</div>
+  <div id="interact-prompt">[ E ] Examine</div>
+  <div id="dialogue">
+    <div id="dlg-name"></div>
+    <div id="dlg-text"></div>
+    <div id="dlg-sub"></div>
+  </div>
+
+  <div id="cutscene-overlay" class="hidden">
+    <div class="cutscene-bg-dark"></div>
+
+    <img id="portrait-left" class="portrait left" src="Juan.png" alt="Player">
+    <img id="portrait-right" class="portrait right" src="Mang_Berting.png" alt="Mang Berting">
+
+    <div class="cutscene-box">
+      <div id="cutscene-name">Mang Berting</div>
+      <div id="cutscene-text">Dialogue goes here...</div>
+      <div id="cutscene-sub">Press E or click to continue</div>
+    </div>
+  </div>
+</div>
+
+<script>
+const selectedCharacter = localStorage.getItem('selectedCharacter') === 'Maria' ? 'girl' : 'boy';
+
+const characters = {
+    boy: {
+        hair: "#2b1d14",
+        skin: "#e0ac69",
+        shirt: "#ffffff",
+        tie: "#2a4b8d",
+        pants: "#1c2f5c",
+        bag: "#3b2a1a"
+    },
+    girl: {
+        hair: "#1f1f1f",
+        skin: "#e0ac69",
+        shirt: "#ffffff",
+        ribbon: "#c0392b",
+        skirt: "#2a4b8d",
+        bag: "#3b2a1a"
+    }
+};
+
+function drawCharacter(ctx, x, y) {
+  const c = characters[selectedCharacter];
+
+  const b = (pl.moving && pl.fr % 2 === 0) ? -1 : 0;
+  const legBob = (pl.moving && pl.fr % 2 === 0) ? 2 : 0;
+
+  // shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.25)';
+  ctx.beginPath();
+  ctx.ellipse(x + 16, y + 29, 8, 3, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // legs
+  ctx.fillStyle = c.skin;
+  ctx.fillRect(x + 10, y + 24 + b, 5, 8 + legBob);
+  ctx.fillRect(x + 17, y + 24 + b, 5, 8 + (2 - legBob));
+
+  // shoes
+  ctx.fillStyle = '#3a2010';
+  ctx.fillRect(x + 10, y + 30 + b, 5, 2);
+  ctx.fillRect(x + 17, y + 30 + b, 5, 2);
+
+  // body
+  ctx.fillStyle = c.shirt;
+  ctx.fillRect(x + 8, y + 14 + b, 16, 10);
+
+  // arms
+  ctx.fillStyle = c.skin;
+  ctx.fillRect(x + 5, y + 15 + b, 3, 9);
+  ctx.fillRect(x + 24, y + 15 + b, 3, 9);
+
+  if (selectedCharacter === "boy") {
+    // tie
+    ctx.fillStyle = c.tie;
+    ctx.fillRect(x + 15, y + 15 + b, 2, 8);
+
+    // pants
+    ctx.fillStyle = c.pants;
+    ctx.fillRect(x + 8, y + 23 + b, 16, 5);
+
+    // bag strap
+    ctx.fillStyle = c.bag;
+    ctx.fillRect(x + 9, y + 14 + b, 2, 10);
+
+  } else {
+    // ribbon
+    ctx.fillStyle = c.ribbon;
+    ctx.fillRect(x + 13, y + 15 + b, 6, 3);
+
+    // skirt
+    ctx.fillStyle = c.skirt;
+    ctx.fillRect(x + 8, y + 21 + b, 16, 7);
+
+    // bag strap
+    ctx.fillStyle = c.bag;
+    ctx.fillRect(x + 21, y + 14 + b, 2, 10);
+  }
+
+  // head
+  ctx.fillStyle = c.skin;
+  ctx.fillRect(x + 10, y + 4 + b, 12, 11);
+
+  // face highlight
+  ctx.fillStyle = '#d8a060';
+  ctx.fillRect(x + 12, y + 6 + b, 8, 7);
+
+  // hair
+  ctx.fillStyle = c.hair;
+  ctx.fillRect(x + 9, y + 3 + b, 14, 4);
+
+  if (selectedCharacter === "boy") {
+    // extra hair sides
+    ctx.fillRect(x + 8, y + 6 + b, 2, 3);
+    ctx.fillRect(x + 22, y + 6 + b, 2, 3);
+  } else {
+    // fuller hair
+    ctx.fillRect(x + 8, y + 5 + b, 2, 5);
+    ctx.fillRect(x + 22, y + 5 + b, 2, 5);
+
+    // ponytail-ish shape
+    ctx.fillRect(x + 23, y + 7 + b, 3, 4);
+
+    // headband
+    ctx.fillStyle = c.ribbon;
+    ctx.fillRect(x + 10, y + 5 + b, 12, 1);
+  }
+
+  // simple eyes only when facing down/up
+  if (pl.dir === 2 || pl.dir === 0) {
+    ctx.fillStyle = '#2a1808';
+    ctx.fillRect(x + 13, y + 8 + b, 2, 2);
+    ctx.fillRect(x + 18, y + 8 + b, 2, 2);
+  }
+}
+
+const cv = document.getElementById('gc');
+const ctx = cv.getContext('2d');
+const T = 32;
+
+// ─── TILE TYPES ───────────────────────────────────────────────────────────────
+const WL=0, FL=1, CP=2, PW=3, PL=4, SL=5, WN=6, DR=7, SC=8, AC=9, AT=10, RS=11, CD=12, CX=13;
+
+// ─── MAP DESIGN ───────────────────────────────────────────────────────────────
+//
+// The cathedral now runs LEFT → RIGHT (entrance on left, altar on right).
+// We define COLUMN TEMPLATES (each column is 21 tiles tall, top to bottom):
+//
+//  Row index (top→bottom):
+//   0        top outer wall
+//   1–4      top side-chapel zone
+//   5        top chapel south wall  (CD doors punched in)
+//   6        top corridor / pillar row
+//   7        top pew row
+//   8        top aisle floor
+//   9,10,11  centre carpet (3 rows)
+//   12       bottom aisle floor
+//   13       bottom pew row
+//   14       bottom corridor / pillar row
+//   15       bottom chapel north wall (CD doors punched in)
+//   16–19    bottom side-chapel zone
+//   20       bottom outer wall
+//
+// Column templates describe what each row contains for a given column type.
+// We then assemble a sequence of columns to form the full map,
+// exactly mirroring how the original code assembles rows.
+
+const ROWS = 21; // top→bottom
+
+// Short aliases
+const _W=WL,_F=FL,_C=CP,_P=PW,_L=PL,_S=SL,_N=WN,_D=DR,_K=SC,_A=AC,_X=AT,_R=RS,_CD=CD;
+
+// ── Column templates (length = ROWS = 21) ─────────────────────────────────────
+// Each entry = tile at that row index (0 = top, 20 = bottom)
+
+// Entrance door column (left edge of nave)
+const cDoor  = [_W,_W,_W,_W,_W,_W,_W,_W,_W,_D,_D,_D,_W,_W,_W,_W,_W,_W,_W,_W,_W];
+
+// Plain nave column — chapel floor both sides, corridor, aisle, carpet
+const cNave  = [_W,_S,_S,_S,_S,_W,_F,_F,_F,_C,_C,_C,_F,_F,_F,_W,_S,_S,_S,_S,_W];
+
+// Nave column WITH pillar at row 6 and 14
+const cNaveL = [_W,_S,_S,_S,_S,_W,_L,_F,_F,_C,_C,_C,_F,_F,_L,_W,_S,_S,_S,_S,_W];
+
+// Nave column with pews (row 7 and 13) — plain wall at row 6/14
+const cPewW  = [_W,_S,_S,_S,_S,_W,_F,_P,_P,_C,_C,_C,_P,_P,_F,_W,_S,_S,_S,_S,_W];
+
+// Nave column with pews AND pillar at row 6/14
+const cPewL  = [_W,_S,_S,_S,_S,_W,_F,_P,_P,_C,_C,_C,_P,_P,_F,_W,_S,_S,_S,_S,_W];
+
+// Nave column with stained windows in side chapels (rows 2–3 top, 17–18 bottom)
+const cWinL  = [_W,_S,_N,_N,_S,_W,_F,_F,_F,_C,_C,_C,_F,_F,_F,_W,_S,_N,_N,_S,_W];
+
+// Window column with pews
+const cWinP  = [_W,_S,_N,_N,_S,_W,_F,_P,_P,_C,_C,_C,_P,_P,_F,_W,_S,_N,_N,_S,_W];
+
+// Chapel door column — CD in the south wall of top chapels (row 5) and north wall of bottom (row 15)
+const cDoorC = [_W,_S,_S,_S,_S,_CD,_F,_F,_F,_C,_C,_C,_F,_F,_F,_CD,_S,_S,_S,_S,_W];
+
+// Chapel divider wall — full-height wall separating side chapel rooms
+const cWall  = [_W,_W,_W,_W,_W,_W,_F,_F,_F,_C,_C,_C,_F,_F,_F,_W,_W,_W,_W,_W,_W];
+
+// Transept — wide open floor, no chapels
+const cTrans = [_W,_W,_W,_W,_W,_W,_F,_F,_F,_F,_F,_F,_F,_F,_F,_W,_W,_W,_W,_W,_W];
+
+// Communion rail
+const cRail  = [_W,_W,_W,_W,_W,_W,_W,_W,_R,_R,_R,_R,_R,_W,_W,_W,_W,_W,_W,_W,_W];
+
+// Sanctuary floor
+const cSanct = [_W,_W,_W,_W,_W,_W,_W,_K,_K,_K,_K,_K,_K,_K,_W,_W,_W,_W,_W,_W,_W];
+
+// Altar step
+const cAltS  = [_W,_W,_W,_W,_W,_W,_W,_K,_A,_A,_A,_A,_A,_K,_W,_W,_W,_W,_W,_W,_W];
+
+// Altar table (cross drawn at specific col,row)
+const cAltT  = [_W,_W,_W,_W,_W,_W,_W,_A,_X,_X,_X,_X,_X,_A,_W,_W,_W,_W,_W,_W,_W];
+
+// Back wall
+const cBack  = [_W,_W,_W,_W,_W,_W,_W,_W,_W,_W,_W,_W,_W,_W,_W,_W,_W,_W,_W,_W,_W];
+
+// ── Assemble COLUMNS left → right ─────────────────────────────────────────────
+// This mirrors the original MAP array but rotated 90°.
+// Reading left→right: entrance → nave bays → transept → sanctuary → altar → back wall
+const COLUMNS = [
+  cDoor,    // col 0  — entrance doors
+  cNave,    // col 1  — open entrance hall
+  cWinL,    // col 2  — window + pillar, no pews
+  cPewL,    // col 3  — pew + pillar
+  cPewW,    // col 4  — pew + wall
+  cDoorC,   // col 5  — chapel door (opens to side chapels)
+  cWinP,    // col 6  — window + pew
+  cPewL,    // col 7  — pew + pillar
+  cWall,    // col 8  — chapel room divider
+  cPewW,    // col 9
+  cWinP,    // col 10
+  cNave,   // col 11 — chapel door
+  cPewL,    // col 12
+  [_W,_S,_S,_S,_S,_CD,_F,_P,_P,_C,_C,_C,_P,_P,_F,_CD,_S,_S,_S,_S,_W],    // col 13 — divider
+  [_W,_S,_N,_N,_S,_W,_F,_F,_F,_C,_C,_C,_F,_F,_F,_W,_S,_N,_N,_S,_W],    // col 14
+  cWinP,    // col 15
+  cPewL,    // col 16
+  cNave,   // col 17 — chapel door
+  [_W,_W,_W,_W,_W,_W,_F,_P,_P,_C,_C,_C,_P,_P,_F,_W,_W,_W,_W,_W,_W],    // col 18 — divider
+  cPewW,    // col 19
+  [_W,_S,_N,_N,_S,_W,_F,_F,_F,_C,_C,_C,_F,_F,_F,_W,_S,_N,_N,_S,_W],    // col 20
+  cPewL,    // col 21
+  [_W,_S,_S,_S,_S,_CD,_F,_P,_P,_C,_C,_C,_P,_P,_F,_CD,_S,_S,_S,_S,_W],   // col 22 — chapel door
+  [_W,_CD,_W,_W,_W,_W,_F,_F,_F,_C,_C,_C,_F,_F,_F,_W,_W,_W,_W,_CD,_W],    // col 23 — divider
+  cWinP,    // col 24
+  cPewL,    // col 25
+  cNave,    // col 26 — last open bay before transept
+  cTrans,   // col 27 — transept
+  cTrans,   // col 28
+  cRail,    // col 29 — communion rail
+  cSanct,   // col 30 — sanctuary
+  cSanct,   // col 31
+  cAltS,    // col 32 — altar step
+  cAltT,    // col 33 — altar table
+  cAltT,    // col 34 — altar table center (cross here)
+  cAltT,    // col 35
+  cAltS,    // col 36 — altar step
+  cSanct,   // col 37 — sanctuary back
+  cBack,    // col 38
+  cBack,    // col 39
+];
+
+const COLS = COLUMNS.length; // 40
+
+// ── Transpose columns → MAP[row][col] ─────────────────────────────────────────
+// MAP is indexed MAP[row][col], so MAP[r][c] = COLUMNS[c][r]
+const MAP = [];
+for(let r=0;r<ROWS;r++){
+  MAP.push(COLUMNS.map(col => col[r]));
+}
+
+// Cross lives at col 34, row 10 (center carpet row)
+const CROSS_COL = 34, CROSS_ROW = 10;
+
+// ─── VIEWPORT ─────────────────────────────────────────────────────────────────
+const VW = Math.min(window.innerWidth - 32, 640);
+const VH = Math.min(window.innerHeight - 160, 520);
+cv.width = VW;
+cv.height = VH;
+
+function walkable(tx,ty){
+  if(tx<0||ty<0||tx>=COLS||ty>=ROWS) return false;
+  const t=MAP[ty][tx];
+  return t!==WL && t!==PW && t!==PL && t!==WN && t!==AT && t!==RS;
+}
+
+// ─── ANTIQUES ─────────────────────────────────────────────────────────────────
+// Placed in the side-chapel zones (rows 1–4 top, rows 16–19 bottom)
+// spread across the nave length, avoiding wall columns
+const ITEMS = [
+  {id:'rosary', name:'Ivory Rosary',          x:3,  y:2,  col:'#f0e8c0', desc:'An 18th-century ivory rosary, hand-carved with floral beads. Likely belonged to a Spanish colonial noblewoman who attended daily Mass here at the cathedral.'},
+  {id:'coin',   name:'Silver Real de Ocho',   x:3,  y:18, col:'#c0c8a0', desc:'A worn silver coin bearing the coat of arms of King Carlos III — the backbone of the Manila Galleon trade across the Pacific.'},
+  {id:'censer', name:'Brass Thurible',        x:7,  y:2,  col:'#c8a020', desc:'A swinging brass censer for burning incense during High Mass. The intricate pierced metalwork suggests it was forged in colonial Mexico and shipped via Acapulco.'},
+  {id:'tile',   name:'Blue Azulejo Tile',     x:7,  y:18, col:'#4488cc', desc:'A hand-painted blue-and-white ceramic tile from Seville, circa 1650. Most like it were destroyed during the devastating Battle of Manila in 1945.'},
+  {id:'missal', name:'Latin Missal (1791)',   x:12, y:2,  col:'#8a7040', desc:'A tattered leather-bound missal stamped "Catedral de Manila, 1791." The margins carry handwritten notes in ecclesiastical Spanish.'},
+  {id:'bell',   name:'Bronze Sacristy Bell',  x:12, y:18, col:'#b8860b', desc:'A small bronze bell engraved: "Para la Gloria de Dios — 1738." Its clear ring once marked the most sacred moments of the Eucharist.'},
+  {id:'key',    name:'Cathedral Iron Key',    x:17, y:2,  col:'#909098', desc:'A wrought-iron key nearly 20cm long — once used to open the cathedral\'s treasury vault beneath the high altar, where gold vestments were stored.'},
+  {id:'cross',  name:'Stone Cross Fragment',  x:17, y:18, col:'#c0b090', desc:'A carved limestone fragment from a processional cross, likely toppled during the great earthquake of 1880 that forced yet another rebuilding of the cathedral.'},
+  {id:'vial',   name:'Holy Water Vial',       x:22, y:2,  col:'#80c0b8', desc:'A sealed glass vial etched with the Augustinian crest — distributed to parishioners as protection and blessing, blending Catholic faith with local healing traditions.'},
+  {id:'scroll', name:'Baptism Record Scroll', x:22, y:18, col:'#d4b86a', desc:'A brittle parchment scroll dated 1754, listing Filipino converts alongside their Spanish godparents in faded brown ecclesiastical ink.'},
+];
+
+// ─── STATE ────────────────────────────────────────────────────────────────────
+let pl = { x:1, y:10, dir:1, moving:false, mt:0, _tx:1, _ty:10, fr:0, at:0 };
+let collected = new Set();
+let nearItem = null, activeItem = null;
+let keys = {}, spT = 0, camX = 0, camY = 0;
+let lastTs = performance.now();
+
+let gameMode = 'play'; 
+// play, inspect, cutscene
+
+let stageIntroActive = false;
+let stageIntroTimer = null;
+
+const stageIntroData = {
+  title: "Stage 3 – Manila Cathedral",
+  objective: "Find all 10 antiques and return to the entrance door"
+};
+// play, inspect, cutscene
+
+let stage3Complete = false;
+let nearExitDoor = false;
+
+const EXIT_DOOR = { x: 0, y: 10 }; 
+// left entrance door area of your map
+
+const stage3Cutscene = [
+  {
+    speaker: "Juan",
+    side: "right",
+    text: "Mang Berting... I found them. These were the things you lost, right?"
+  },
+  {
+    speaker: "Mang Berting",
+    side: "left",
+    text: "You found all of them? Ay, salamat, hijo... I thought I would never see these again."
+  },
+  {
+    speaker: "Juan",
+    side: "right",
+    text: "They seemed important to you."
+  },
+  {
+    speaker: "Mang Berting",
+    side: "left",
+    text: "They are. They remind me of the different parts of my life... of Manila, and of who I used to be."
+  },
+  {
+    speaker: "Mang Berting",
+    side: "left",
+    text: "Wait... what was your surname again?"
+  },
+  {
+    speaker: "Juan",
+    side: "right",
+    text: "Aquila."
+  },
+  {
+    speaker: "Mang Berting",
+    side: "left",
+    text: "Aquila... That sounds familiar. The head officer at Fort Santiago has that same surname."
+  },
+  {
+    speaker: "Juan",
+    side: "right",
+    text: "You think... he could be connected to my family?"
+  },
+  {
+    speaker: "Mang Berting",
+    side: "left",
+    text: "Maybe. Come, hijo. Fort Santiago may have the answers you're looking for."
+  }
+];
+
+let cutsceneIndex = 0;
+
+function showStageIntro() {
+  const overlay = document.getElementById('stageIntro');
+  if (!overlay) return;
+
+  stageIntroActive = true;
+
+  document.getElementById('stageIntroTitle').textContent = stageIntroData.title;
+  document.getElementById('stageIntroObjective').textContent =
+    'Objective: ' + stageIntroData.objective;
+
+  overlay.classList.remove('hidden');
+
+  if (stageIntroTimer) {
+    clearTimeout(stageIntroTimer);
+  }
+
+  stageIntroTimer = setTimeout(() => {
+    hideStageIntro();
+  }, 5000);
+}
+
+function hideStageIntro() {
+  const overlay = document.getElementById('stageIntro');
+  if (!overlay) return;
+
+  stageIntroActive = false;
+
+  if (stageIntroTimer) {
+    clearTimeout(stageIntroTimer);
+    stageIntroTimer = null;
+  }
+
+  overlay.classList.add('hidden');
+}
+
+function updateCam(){
+  const px=pl.x*T+T/2, py=pl.y*T+T/2;
+  camX=Math.max(0,Math.min(px-VW/2, Math.max(0,COLS*T-VW)));
+  camY=Math.max(0,Math.min(py-VH/2, Math.max(0,ROWS*T-VH)));
+}
+
+// ─── DRAW TILE ────────────────────────────────────────────────────────────────
+function drawTile(tx,ty){
+  const t=MAP[ty][tx];
+  const px=tx*T-camX, py=ty*T-camY;
+  if(px+T<0||py+T<0||px>VW||py>VH) return;
+
+  switch(t){
+    case WL:
+      ctx.fillStyle='#251a0a'; ctx.fillRect(px,py,T,T);
+      ctx.fillStyle='#382510';
+      ctx.fillRect(px+1,py+1,T-2,6); ctx.fillRect(px+1,py+11,T-2,6); ctx.fillRect(px+1,py+21,T-2,6);
+      ctx.strokeStyle='#18100618'; ctx.lineWidth=0.5; ctx.strokeRect(px+.5,py+.5,T-1,T-1);
+      break;
+
+    case FL:
+      ctx.fillStyle=(tx+ty)%2===0?'#e8d8a8':'#dcc89a';
+      ctx.fillRect(px,py,T,T);
+      ctx.strokeStyle='#c0a87040'; ctx.lineWidth=0.4; ctx.strokeRect(px+.5,py+.5,T-1,T-1);
+      break;
+
+    case CP:
+      ctx.fillStyle='#701515'; ctx.fillRect(px,py,T,T);
+      ctx.fillStyle='#521010'; ctx.fillRect(px,py+3,T,T-6);
+      ctx.fillStyle='#8a2020'; ctx.fillRect(px+3,py+5,T-6,T-10);
+      ctx.strokeStyle='#9a252540'; ctx.lineWidth=0.6; ctx.strokeRect(px+1,py+1,T-2,T-2);
+      break;
+
+    case PW:
+      // Pew — original look (horizontal bench running top-bottom of tile),
+      // but now the bench faces RIGHT (backrest on the LEFT edge).
+      ctx.fillStyle=(tx+ty)%2===0?'#e8d8a8':'#dcc89a'; ctx.fillRect(px,py,T,T);
+      // bench body
+      ctx.fillStyle='#5c3a08'; ctx.fillRect(px+4,py,T-4,T);
+      ctx.fillStyle='#7a5010'; ctx.fillRect(px+5,py+1,T-6,T-2);
+      ctx.fillStyle='#9a6820'; ctx.fillRect(px+6,py+2,T-8,T-4);
+      // backrest on LEFT
+      ctx.fillStyle='#3e2404'; ctx.fillRect(px+4,py,3,T); ctx.fillRect(px+T-3,py,3,T);
+      // wood grain
+      for(let g=7;g<T;g+=9){
+        ctx.fillStyle='#8a5a1840'; ctx.fillRect(px+7,py+g,T-8,1);
+      }
+      break;
+
+    case PL:
+      ctx.fillStyle='#e0d098'; ctx.fillRect(px,py,T,T);
+      ctx.fillStyle='#5a4820'; ctx.fillRect(px+6,py,T-12,T);
+      ctx.fillStyle='#6a5828'; ctx.fillRect(px+8,py,T-16,T);
+      ctx.fillStyle='#4a3818'; ctx.fillRect(px+5,py,4,T); ctx.fillRect(px+T-9,py,4,T);
+      break;
+
+    case SL:
+      ctx.fillStyle=(tx+ty)%2===0?'#c8b870':'#bcaa60';
+      ctx.fillRect(px,py,T,T);
+      ctx.strokeStyle='#a09050'; ctx.lineWidth=0.4; ctx.strokeRect(px+2,py+2,T-4,T-4);
+      break;
+
+    case WN: {
+      ctx.fillStyle='#1c2645'; ctx.fillRect(px,py,T,T);
+      const wc=[['#a02020','#c84040'],['#1a7820','#38a040'],['#1a3898','#3858c0'],['#989810','#bebe28']];
+      for(let i=0;i<4;i++){
+        ctx.fillStyle=wc[i][0]; ctx.fillRect(px+3+i%2*13,py+3+Math.floor(i/2)*13,11,11);
+        ctx.fillStyle=wc[i][1]; ctx.fillRect(px+5+i%2*13,py+5+Math.floor(i/2)*13,7,7);
+      }
+      ctx.strokeStyle='#504820aa'; ctx.lineWidth=2; ctx.strokeRect(px+2,py+2,T-4,T-4);
+      ctx.strokeStyle='#504820cc'; ctx.lineWidth=1.5;
+      ctx.beginPath();
+      ctx.moveTo(px+T/2,py+2); ctx.lineTo(px+T/2,py+T-2);
+      ctx.moveTo(px+2,py+T/2); ctx.lineTo(px+T-2,py+T/2);
+      ctx.stroke();
+      break;
+    }
+
+    case DR:
+      ctx.fillStyle='#7a5818'; ctx.fillRect(px,py,T,T);
+      ctx.fillStyle='#b88030'; ctx.fillRect(px+1,py+4,T-1,T-8);
+      ctx.fillStyle='#986020'; ctx.fillRect(px+2,py+6,T-3,T-12);
+      ctx.fillStyle='#f0c830';
+      ctx.beginPath(); ctx.arc(px+T/2,py+T/2,2.5,0,Math.PI*2); ctx.fill();
+      break;
+
+    case CD:
+      ctx.fillStyle='#7a5818'; ctx.fillRect(px,py,T,T);
+      ctx.fillStyle='#b88030'; ctx.fillRect(px+4,py+1,T-8,T-1);
+      ctx.fillStyle='#986020'; ctx.fillRect(px+6,py+2,T-12,T-3);
+      ctx.fillStyle='#f0c830';
+      ctx.beginPath(); ctx.arc(px+T/2,py+T/2,2.5,0,Math.PI*2); ctx.fill();
+      break;
+
+    case SC:
+      ctx.fillStyle='#d0be88'; ctx.fillRect(px,py,T,T);
+      ctx.strokeStyle='#a09050'; ctx.lineWidth=0.4; ctx.strokeRect(px+.5,py+.5,T-1,T-1);
+      break;
+
+    case AC:
+      ctx.fillStyle='#7a1818'; ctx.fillRect(px,py,T,T);
+      ctx.fillStyle='#5e0e0e'; ctx.fillRect(px+2,py+2,T-4,T-4);
+      ctx.strokeStyle='#c09030'; ctx.lineWidth=1; ctx.strokeRect(px+1,py+1,T-2,T-2);
+      break;
+
+    case AT:
+      ctx.fillStyle='#f0e0b0'; ctx.fillRect(px,py,T,T);
+      ctx.fillStyle='#c89018'; ctx.fillRect(px+2,py+2,T-4,T-4);
+      ctx.fillStyle='#ede0ac'; ctx.fillRect(px+5,py+5,T-10,T-10);
+      if(tx===CROSS_COL && ty===CROSS_ROW){
+        ctx.fillStyle='#f5c800';
+        ctx.fillRect(px+14,py+3,5,T-6);
+        ctx.fillRect(px+5,py+11,T-10,5);
+        ctx.fillStyle='#fff5a0';
+        ctx.fillRect(px+15,py+4,3,T-8);
+        ctx.fillRect(px+6,py+12,T-12,3);
+        ctx.fillStyle='#f8f0d8';
+        ctx.fillRect(px+3,py+6,4,10); ctx.fillRect(px+T-7,py+6,4,10);
+        ctx.fillStyle='#ff8800';
+        ctx.fillRect(px+4,py+4,2,3); ctx.fillRect(px+T-6,py+4,2,3);
+        ctx.fillStyle='#ffee66';
+        ctx.beginPath(); ctx.arc(px+5,py+4,2,0,Math.PI*2); ctx.fill();
+        ctx.beginPath(); ctx.arc(px+T-5,py+4,2,0,Math.PI*2); ctx.fill();
+      }
+      break;
+
+    case RS:
+      ctx.fillStyle='#b89830'; ctx.fillRect(px,py,T,T);
+      ctx.fillStyle='#d8b840'; ctx.fillRect(px+1,py+11,T-2,10);
+      ctx.fillStyle='#987020'; ctx.fillRect(px+T/2-1,py+2,2,T-4);
+      for(let b=4;b<T;b+=8){
+        ctx.fillStyle='#c0a030'; ctx.fillRect(px+b,py+3,2,T-6);
+      }
+      break;
+  }
+}
+
+function drawItems(){
+  ITEMS.forEach(it=>{
+    if(collected.has(it.id)) return;
+    const px=it.x*T+T/2-camX, py=it.y*T+T/2-camY;
+    ctx.fillStyle=it.col;
+    ctx.beginPath(); ctx.arc(px,py,6,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle='#ffffff44'; ctx.lineWidth=1.5; ctx.stroke();
+  });
+}
+
+function drawSparkles(ts){
+  spT=ts*0.0025;
+  ITEMS.forEach(it=>{
+    if(collected.has(it.id)) return;
+    const px=it.x*T+T/2-camX, py=it.y*T+T/2-camY;
+    if(px<-20||px>VW+20||py<-20||py>VH+20) return;
+    const ph=spT+it.x*0.9+it.y*1.2;
+    const a=0.4+0.6*Math.abs(Math.sin(ph*2.2));
+    ctx.save(); ctx.globalAlpha=a; ctx.fillStyle='#ffe860';
+    const s=2.5+Math.sin(ph);
+    ctx.beginPath();
+    ctx.moveTo(px,py-s*3.5); ctx.lineTo(px+s*.75,py-s*.75);
+    ctx.lineTo(px+s*3.5,py);  ctx.lineTo(px+s*.75,py+s*.75);
+    ctx.lineTo(px,py+s*3.5);  ctx.lineTo(px-s*.75,py+s*.75);
+    ctx.lineTo(px-s*3.5,py);  ctx.lineTo(px-s*.75,py-s*.75);
+    ctx.closePath(); ctx.fill(); ctx.restore();
+  });
+}
+
+function drawPlayer(){
+  const px = pl.x * T - camX;
+  const py = pl.y * T - camY;
+
+  drawCharacter(ctx, px, py);
+}
+
+function checkNear() {
+  nearItem = null;
+
+  for (const it of ITEMS) {
+    if (collected.has(it.id)) continue;
+    if (Math.abs(it.x - pl.x) <= 1 && Math.abs(it.y - pl.y) <= 1) {
+      nearItem = it;
+      break;
+    }
+  }
+
+  if (nearExitDoor && stage3Complete) return;
+
+  const prompt = document.getElementById('interact-prompt');
+  prompt.textContent = '[ E ] Examine';
+  prompt.classList.toggle('show', !!nearItem);
+}
+
+function interact(){
+  if (gameMode === 'cutscene') {
+    advanceCutscene();
+    return;
+  }
+
+  checkNear();
+  checkExitDoor();
+
+  if (nearExitDoor && stage3Complete) {
+    startCutscene(stage3Cutscene);
+    return;
+  }
+
+  if(!nearItem) return;
+
+  if(!collected.has(nearItem.id)){
+    collected.add(nearItem.id);
+    document.getElementById('sn').textContent = collected.size;
+
+    if (collected.size === ITEMS.length) {
+      stage3Complete = true;
+    }
+  }
+
+  if (collected.size === ITEMS.length) {
+  stage3Complete = true;
+
+  document.getElementById('dlg-sub').textContent =
+    'All antiques found! Return to the entrance door.';
+}
+
+  activeItem = nearItem;
+  document.getElementById('dlg-name').textContent = '✦ ' + nearItem.name;
+  document.getElementById('dlg-text').textContent = nearItem.desc;
+  document.getElementById('dlg-sub').textContent =
+    stage3Complete
+      ? 'All antiques found. Return to the main door.'
+      : 'Catalog: ' + collected.size + ' / 10 antiques found';
+
+  document.getElementById('dialogue').classList.add('open');
+}
+
+function checkDismiss(){
+  if(!activeItem) return;
+  if(Math.max(Math.abs(activeItem.x-pl.x),Math.abs(activeItem.y-pl.y))>2){
+    document.getElementById('dialogue').classList.remove('open');
+    activeItem=null;
+  }
+}
+
+function checkExitDoor() {
+  nearExitDoor = false;
+
+  const prompt = document.getElementById('interact-prompt');
+
+  if (!stage3Complete) return;
+
+  if (Math.abs(pl.x - EXIT_DOOR.x) <= 0 && Math.abs(pl.y - EXIT_DOOR.y) <= 1) {
+    nearExitDoor = true;
+    prompt.textContent = '[ E ] Leave Cathedral';
+    prompt.classList.add('show');
+  } else if (!nearItem) {
+    prompt.textContent = '[ E ] Examine';
+    prompt.classList.remove('show');
+  } else {
+    prompt.textContent = '[ E ] Examine';
+  }
+}
+
+function startCutscene(lines) {
+  gameMode = 'cutscene';
+  cutsceneIndex = 0;
+  window.activeCutscene = lines;
+
+  document.getElementById('dialogue').classList.remove('open');
+  document.getElementById('interact-prompt').classList.remove('show'); // ✅ ADD THIS
+  activeItem = null;
+
+  const overlay = document.getElementById('cutscene-overlay');
+  overlay.classList.add('show');
+
+  const leftPortrait = document.getElementById('portrait-left');
+  leftPortrait.src = selectedCharacter === 'girl' ? 'Maria.png' : 'Juan.png';
+  leftPortrait.alt = selectedCharacter === 'girl' ? 'Maria' : 'Juan';
+  updateCutsceneFrame();
+}
+
+function updateCutsceneFrame() {
+  const line = window.activeCutscene[cutsceneIndex];
+  if (!line) return;
+
+  document.getElementById('cutscene-name').textContent = line.speaker;
+  document.getElementById('cutscene-text').textContent = line.text;
+
+  const leftPortrait = document.getElementById('portrait-left');   // player
+  const rightPortrait = document.getElementById('portrait-right'); // Mang Berting
+
+  if (line.speaker === "Mang Berting") {
+    // Mang Berting speaking → highlight right
+    leftPortrait.style.opacity = '0.45';
+    rightPortrait.style.opacity = '1';
+  } else {
+    // Player speaking → highlight left
+    leftPortrait.style.opacity = '1';
+    rightPortrait.style.opacity = '0.45';
+  }
+}
+
+function advanceCutscene() {
+  if (gameMode !== 'cutscene') return;
+
+  cutsceneIndex++;
+
+  if (cutsceneIndex >= window.activeCutscene.length) {
+    endCutscene();
+    return;
+  }
+
+  updateCutsceneFrame();
+}
+
+function endCutscene() {
+  document.getElementById('cutscene-overlay').classList.remove('show');
+  gameMode = 'play';
+
+  // move to Stage 4
+  window.location.href = 'Stage 4.html';
+}
+
+function loop(ts){
+  const dt = ts - lastTs;
+  lastTs = ts;
+
+  updateCam();
+  ctx.fillStyle = '#1a1208';
+  ctx.fillRect(0,0,VW,VH);
+
+  for(let ty=0; ty<ROWS; ty++) {
+    for(let tx=0; tx<COLS; tx++) {
+      drawTile(tx,ty);
+    }
+  }
+
+  drawItems();
+  drawSparkles(ts);
+  drawPlayer();
+
+  const vg = ctx.createRadialGradient(VW/2, VH/2, VH*.28, VW/2, VH/2, VH*.82);
+  vg.addColorStop(0,'rgba(0,0,0,0)');
+  vg.addColorStop(1,'rgba(0,0,0,0.5)');
+  ctx.fillStyle = vg;
+  ctx.fillRect(0,0,VW,VH);
+
+    if (gameMode === 'play' && !stageIntroActive) {
+    if (!pl.moving) {
+      let dx = 0, dy = 0;
+
+      if(keys['ArrowLeft'] || keys['a'] || keys['A']) { dx = -1; pl.dir = 3; }
+      else if(keys['ArrowRight'] || keys['d'] || keys['D']) { dx = 1; pl.dir = 1; }
+      else if(keys['ArrowUp'] || keys['w'] || keys['W']) { dy = -1; pl.dir = 0; }
+      else if(keys['ArrowDown'] || keys['s'] || keys['S']) { dy = 1; pl.dir = 2; }
+
+      if (dx || dy) {
+        const nx = pl.x + dx;
+        const ny = pl.y + dy;
+        if (walkable(nx, ny)) {
+          pl.moving = true;
+          pl.mt = 0;
+          pl._tx = nx;
+          pl._ty = ny;
+        }
+      }
+    } else {
+      pl.mt += dt;
+      pl.at += dt;
+
+      if (pl.at > 170) {
+        pl.at = 0;
+        pl.fr = (pl.fr + 1) % 4;
+      }
+
+      if (pl.mt >= 130) {
+        pl.x = pl._tx;
+        pl.y = pl._ty;
+        pl.moving = false;
+        pl.mt = 0;
+
+        checkNear();
+        checkExitDoor();
+        checkDismiss();
+      }
+    }
+  }
+
+  requestAnimationFrame(loop);
+}
+
+document.addEventListener('keydown', e => {
+  if (stageIntroActive) {
+    e.preventDefault();
+    hideStageIntro();
+    return;
+  }
+
+  keys[e.key] = true;
+
+  if ((e.key === 'e' || e.key === 'E') && !e.repeat) interact();
+
+  if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)) {
+    e.preventDefault();
+  }
+});
+document.addEventListener('keyup',e=>{keys[e.key]=false;});
+
+const km={dup:'ArrowUp',ddown:'ArrowDown',dleft:'ArrowLeft',dright:'ArrowRight'};
+Object.entries(km).forEach(([id,k])=>{
+  const el=document.getElementById(id); if(!el) return;
+  el.addEventListener('touchstart',e=>{e.preventDefault();keys[k]=true;},{passive:false});
+  el.addEventListener('touchend',e=>{e.preventDefault();keys[k]=false;},{passive:false});
+  el.addEventListener('mousedown',()=>keys[k]=true);
+  el.addEventListener('mouseup',()=>keys[k]=false);
+});
+const ebtn = document.getElementById('ebtn');
+if (ebtn) {
+  ebtn.addEventListener('click', interact);
+  ebtn.addEventListener('touchstart', e => {
+    e.preventDefault();
+    interact();
+  }, { passive: false });
+}
+document.getElementById('cutscene-overlay').addEventListener('click', () => {
+  if (gameMode === 'cutscene') advanceCutscene();
+});
+
+document.getElementById('stageIntro').addEventListener('click', () => {
+  if (stageIntroActive) hideStageIntro();
+});
+
+cv.addEventListener('click', () => {
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen().catch(err => {
+      console.log("Fullscreen failed:", err);
+    });
+  }
+});
+
+requestAnimationFrame(loop);
+showStageIntro();
+</script>
+</body>
+</html>

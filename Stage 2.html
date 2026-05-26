@@ -1,0 +1,961 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stage 2</title>
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background: #111;
+      padding: 16px;
+      font-family: 'Courier New', Courier, monospace;
+    }
+
+    #game-frame {
+  text-align: center;
+  color: #d4af37;
+}
+
+.super-title {
+  font-size: 14px;
+  color: #7a6522;
+  margin-bottom: 8px;
+  letter-spacing: 3px;
+}
+
+.super-title::before,
+.super-title::after {
+  content: ' ✦ ';
+  color: #7a6522;
+}
+
+#stage-title-display {
+  font-size: 22px;
+  text-transform: uppercase;
+  color: #d4af37;
+  letter-spacing: 2px;
+  margin-bottom: 20px;
+}
+
+.frame-inner {
+  position: relative;
+  width: min(95vw, 1000px);
+  height: auto;
+  padding: 20px 0;
+  background: #050505;
+  border: 1px solid #7a6522;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+canvas {
+  position: relative;
+  z-index: 1;
+}
+
+#intro-cutscene,
+#controls-screen {
+  z-index: 5;
+}
+
+canvas {
+  width: 400px;
+  height: 600px;
+  margin: auto;
+  display: block;
+  background: #111;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  outline: none;
+}
+
+#intro-cutscene,
+#controls-screen {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  overflow: hidden;
+}
+
+#intro-cutscene {
+  display: none;
+}
+
+#intro-cutscene.show {
+  display: block;
+}
+
+#intro-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.intro-dark {
+  position: absolute;
+  inset: 0;
+  background: rgba(0,0,0,0.45);
+  animation: fadeIn 0.25s ease;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.intro-portrait {
+  position: absolute;
+  bottom: 130px;
+  max-height: 72%;
+  image-rendering: auto;
+  filter: drop-shadow(0 8px 20px rgba(0,0,0,0.5));
+  transition: opacity 0.2s ease;
+  z-index: 2;
+}
+
+.intro-portrait.left { left: 20px; }
+.intro-portrait.right { right: 20px; }
+
+.intro-box {
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  bottom: 18px;
+  min-height: 140px;
+  background: #e8d7b5;
+  border: 4px solid #4a2d14;
+  box-shadow: 0 0 0 2px #b58a52 inset;
+  padding: 18px 20px 14px;
+  z-index: 3;
+  text-align: left;
+}
+
+#intro-name {
+  display: inline-block;
+  margin-bottom: 10px;
+  background: #4a2d14;
+  color: #fff2d0;
+  padding: 8px 24px;
+  font-size: 24px;
+  font-weight: bold;
+}
+
+#intro-text {
+  color: #3a2917;
+  font-size: 24px;
+  line-height: 1.45;
+  font-weight: 600;
+}
+
+#intro-sub {
+  margin-top: 10px;
+  color: #7a5a34;
+  font-size: 12px;
+  letter-spacing: 1px;
+}
+
+.stage-intro {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to bottom, rgba(5,5,5,0.55), rgba(0,0,0,0.82)),
+    rgba(0,0,0,0.45);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 30;
+  opacity: 1;
+  transition: opacity 0.9s ease;
+}
+
+.stage-intro.hidden {
+  display: none !important;
+}
+
+.stage-intro-content {
+  text-align: center;
+  color: #f5ecd9;
+  font-family: Georgia, "Times New Roman", serif;
+  transform: translateY(18px) scale(0.98);
+  opacity: 0;
+  animation: introFadeUp 1.1s ease forwards;
+  text-shadow: 0 2px 10px rgba(0,0,0,0.55);
+  padding: 20px 30px;
+  max-width: 800px;
+}
+
+@keyframes introFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+#gameTitle {
+  font-size: 18px;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  color: #b89b5e;
+  margin-bottom: 14px;
+  opacity: 0.95;
+}
+
+#stageIntroTitle {
+  font-size: 56px;
+  line-height: 1.1;
+  margin: 0;
+  color: #f8f1df;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+}
+
+.divider {
+  width: 240px;
+  height: 2px;
+  background: linear-gradient(to right, transparent, #d4af37, transparent);
+  margin: 22px auto 20px;
+  opacity: 0.95;
+}
+
+#stageObjective {
+  font-size: 18px;
+  line-height: 1.6;
+  color: #d7c7a3;
+  margin-top: 0;
+}
+
+.skip-text {
+  margin-top: 22px;
+  font-size: 13px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: #9f8d69;
+  opacity: 0.85;
+}
+
+@media (max-width: 768px) {
+  #stageIntroTitle {
+    font-size: 34px;
+  }
+
+  #gameTitle {
+    font-size: 14px;
+    letter-spacing: 3px;
+  }
+
+  #stageObjective {
+    font-size: 15px;
+  }
+}
+
+#controls-screen {
+  position: absolute;
+  inset: 0;
+  z-index: 25;
+  display: grid;
+  place-items: center;
+  background: rgba(0,0,0,0.72);
+}
+
+.controls-card {
+  width: min(92%, 520px);
+  background: rgba(10, 10, 10, 0.95);
+  border: 1px solid #d4af37;
+  border-radius: 4px;
+  padding: 30px 40px;
+  text-align: center;
+  color: white;
+  box-shadow: 0 14px 40px rgba(0,0,0,0.35);
+}
+
+.controls-card h2 {
+  margin: 0 0 14px;
+  font-size: 24px;
+}
+
+.controls-card p {
+  margin: 0 0 12px;
+  color: #ddd;
+  line-height: 1.5;
+}
+
+#play-btn {
+  margin-top: 10px;
+  padding: 10px 22px;
+  border: none;
+  border-radius: 10px;
+  background: #ffe04d;
+  color: #111;
+  font-weight: bold;
+  cursor: pointer;
+  font-size: 16px;
+}
+
+.hidden {
+  display: none !important;
+}
+
+  </style>
+</head>
+<body>
+<div id="game-frame">
+  <div class="super-title">INTRAMUROS CHRONICLES</div>
+  <div id="stage-title-display">STAGE 2 — SAN AGUSTIN CHuRCH</div>
+
+  <div class="frame-inner">
+  <canvas id="game" width="400" height="600" aria-label="Stage 2 game" tabindex="0"></canvas>
+
+  <div id="stageIntro" class="stage-intro">
+    <div class="stage-intro-content">
+      <h2 id="gameTitle">Intramuros Chronicles</h2>
+      <h1 id="stageIntroTitle">Stage 2 – San Agustin Church</h1>
+      <div class="divider"></div>
+      <p id="stageObjective">Objective: Dodge the obstacles and survive the ride</p>
+      <p class="skip-text">Press any key to continue</p>
+    </div>
+  </div>
+
+    <div id="intro-cutscene">
+    <img id="intro-bg" src="Sanagustin.png" alt="San Agustin Background">
+
+    <div class="intro-dark"></div>
+
+    <img id="intro-left" class="intro-portrait left" src="Maria.png" alt="Player">
+    <img id="intro-right" class="intro-portrait right" src="Mang_Berting.png" alt="Mang Berting">
+
+    <div class="intro-box">
+      <div id="intro-name">Mang Berting</div>
+      <div id="intro-text">Dialogue goes here...</div>
+      <div id="intro-sub">Press E or click to continue</div>
+    </div>
+  </div>
+
+  <div id="controls-screen" class="hidden">
+    <div class="controls-card">
+      <h2>Stage 2 — The San Agustin Ride</h2>
+      <p>Use <strong>Left Arrow</strong> and <strong>Right Arrow</strong> to dodge obstacles.</p>
+      <p>Reach the end of the road without losing all your hearts.</p>
+      <button id="play-btn">Play</button>
+    </div>
+  </div>
+</div>
+
+  <script>
+    const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+
+const selectedCharacter = localStorage.getItem('selectedCharacter') || 'Maria';
+const playerName = selectedCharacter === 'Maria' ? 'Maria' : 'Juan';
+
+let introActive = false;
+let introIndex = 0;
+
+let stageIntroTimer = null;
+let stageIntroActive = false;
+
+const stageData = {
+  title: "Stage 2 – San Agustin Church",
+  objective: "Dodge the obstacles and survive the ride"
+};
+
+const introDialogue = [
+  {
+    speaker: "Mang Berting",
+    text: "Here, hijo. Eat first. Taho and fishball."
+  },
+  {
+    speaker: playerName,
+    text: "This is... really good."
+  },
+  {
+    speaker: "Mang Berting",
+    text: "What, you have never tasted these before?"
+  },
+  {
+    speaker: playerName,
+    text: "Not like this... Mang Berting, I need to tell you something."
+  },
+  {
+    speaker: playerName,
+    text: "I am not from this time. I came from the future."
+  },
+  {
+    speaker: "Mang Berting",
+    text: "The future? Hah... if I could go back in time, I would look for the things I lost in Manila Cathedral."
+  },
+  {
+    speaker: "Mang Berting",
+    text: "Wait here a moment while I feed my horse."
+  },
+  {
+    speaker: playerName,
+    text: "Those guards again... I need to move!"
+  }
+];
+
+    const WIDTH = 400;
+    const HEIGHT = 600;
+    const LANE_WIDTH = WIDTH / 3;
+    const FINISH_DISTANCE = 100;
+    const SPAWN_INTERVAL = 80;
+
+    const assetPaths = {
+      bg: 'road_bg.png',
+      bambike: 'bambike.png',
+      car: 'car.png',
+      barrier: 'barrier.png',
+      obstacle: 'obstacle.png',
+      ped1: 'pedestrian1.png',
+      ped2: 'pedestrian2.png',
+      ped3: 'pedestrian3.png'
+    };
+
+    function loadImage(src) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => reject(new Error(`Failed to load ${src}`));
+        img.src = src;
+      });
+    }
+
+    function drawImage(img, x, y, w, h) {
+      ctx.drawImage(img, x, y, w, h);
+    }
+
+    function intersects(a, b) {
+      return a.x < b.x + b.width &&
+             a.x + a.width > b.x &&
+             a.y < b.y + b.height &&
+             a.y + a.height > b.y;
+    }
+
+    function showStageIntro() {
+  const overlay = document.getElementById("stageIntro");
+  if (!overlay) return;
+
+  stageIntroActive = true;
+
+  document.getElementById("stageIntroTitle").textContent = stageData.title;
+  document.getElementById("stageObjective").textContent =
+    "Objective: " + stageData.objective;
+
+  overlay.classList.remove("hidden");
+
+  if (stageIntroTimer) {
+    clearTimeout(stageIntroTimer);
+  }
+
+  stageIntroTimer = setTimeout(() => {
+    hideStageIntro();
+  }, 5000);
+}
+
+function hideStageIntro() {
+  const overlay = document.getElementById("stageIntro");
+  if (!overlay) return;
+
+  stageIntroActive = false;
+
+  if (stageIntroTimer) {
+    clearTimeout(stageIntroTimer);
+    stageIntroTimer = null;
+  }
+
+  overlay.classList.add("hidden");
+
+  document.getElementById("intro-cutscene").classList.add("show");
+  introActive = true;
+  introIndex = 0;
+  updateIntroCutscene();
+}
+  
+  function updateIntroCutscene() {
+  const line = introDialogue[introIndex];
+  if (!line) return;
+
+  document.getElementById('intro-name').textContent = line.speaker;
+  document.getElementById('intro-text').textContent = line.text;
+
+  const leftPortrait = document.getElementById('intro-left');
+  const rightPortrait = document.getElementById('intro-right');
+
+  leftPortrait.src = selectedCharacter === 'Maria' ? 'Maria.png' : 'Juan.png';
+  leftPortrait.alt = selectedCharacter === 'Maria' ? 'Maria' : 'Juan';
+
+  if (line.speaker === playerName) {
+    leftPortrait.style.opacity = '1';
+    rightPortrait.style.opacity = '0.45';
+  } else {
+    leftPortrait.style.opacity = '0.45';
+    rightPortrait.style.opacity = '1';
+  }
+}
+
+function advanceIntroCutscene() {
+  if (!introActive) return;
+
+  introIndex++;
+
+  if (introIndex >= introDialogue.length) {
+    endIntroCutscene();
+    return;
+  }
+
+  updateIntroCutscene();
+}
+
+function endIntroCutscene() {
+  introActive = false;
+  document.getElementById('intro-cutscene').classList.remove('show');
+  document.getElementById('controls-screen').classList.remove('hidden');
+  canvas.focus();
+}
+
+function enterFullscreenAndStartStage2() {
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen().catch(err => {
+      console.log("Fullscreen failed:", err);
+    });
+  }
+  startStage2FromControls();
+}
+
+function startStage2FromControls() {
+  document.getElementById('controls-screen').classList.add('hidden');
+  resetGame();
+  state.started = true;
+  canvas.focus();
+}
+
+    class Confetti {
+      constructor() {
+        this.reset(true);
+      }
+
+      reset(initial = false) {
+        this.x = Math.random() * WIDTH;
+        this.y = initial ? (Math.random() * -HEIGHT) : (-20 - Math.random() * 60);
+        this.speed = 2 + Math.random() * 4;
+        this.size = 3 + Math.random() * 3;
+        this.color = [
+          '#ff5252', '#4dff88', '#59a9ff', '#ffe04d', '#ff66d9', '#6df7ff'
+        ][Math.floor(Math.random() * 6)];
+      }
+
+      update() {
+      this.y += this.speed;
+      }
+
+      draw() {
+        ctx.fillStyle = this.color;
+        ctx.fillRect(this.x, this.y, this.size, this.size);
+      }
+    }
+
+    class Player {
+      constructor(images) {
+        this.images = images;
+        this.width = 150;
+        this.height = 170;
+        this.reset();
+      }
+
+      reset() {
+        this.lane = 1;
+        this.hearts = 3;
+        this.x = this.getXPos();
+        this.y = HEIGHT - this.height - 20;
+      }
+
+      getXPos() {
+        return this.lane * LANE_WIDTH + LANE_WIDTH / 2 - this.width / 2;
+      }
+
+      move(direction) {
+        if (direction === 'left' && this.lane > 0) this.lane -= 1;
+        if (direction === 'right' && this.lane < 2) this.lane += 1;
+        this.x = this.getXPos();
+      }
+
+      getHitbox() {
+      return {
+        x: this.x + 34,
+        y: this.y + 28,
+        width: this.width - 68,
+        height: this.height - 50
+      };
+    }
+
+      draw(offsetX = 0, offsetY = 0) {
+        drawImage(this.images.bambike, this.x + offsetX, this.y + offsetY, this.width, this.height);
+      }
+    }
+
+    class Obstacle {
+      constructor(images) {
+        this.options = [
+          { key: 'car', speed: 5 },
+          { key: 'barrier', speed: 4 },
+          { key: 'obstacle', speed: 4 },
+          { key: 'ped1', speed: 3 },
+          { key: 'ped2', speed: 3 },
+          { key: 'ped3', speed: 3 }
+        ];
+
+        const choice = this.options[Math.floor(Math.random() * this.options.length)];
+        this.type = choice.key;
+        this.image = images[choice.key];
+        this.speed = choice.speed;
+        this.width = 100;
+        this.height = 100;
+        this.lane = Math.floor(Math.random() * 3);
+        this.x = this.lane * LANE_WIDTH + LANE_WIDTH / 2 - this.width / 2;
+        this.y = -this.height;
+      }
+
+      update() {
+      this.y += this.speed * getCurrentSpeedMultiplier();
+      }
+
+      getHitbox() {
+  const boxes = {
+    car: { left: 30, right: 30, top: 26, bottom: 26 },
+    barrier: { left: 30, right: 30, top: 26, bottom: 28 },
+    obstacle: { left: 32, right: 32, top: 26, bottom: 30 },
+    ped1: { left: 42, right: 42, top: 26, bottom: 34 },
+    ped2: { left: 42, right: 42, top: 26, bottom: 34 },
+    ped3: { left: 42, right: 42, top: 26, bottom: 34 }
+  };
+
+  const pad = boxes[this.type] || { left: 30, right: 30, top: 24, bottom: 28 };
+
+  return {
+    x: this.x + pad.left,
+    y: this.y + pad.top,
+    width: this.width - pad.left - pad.right,
+    height: this.height - pad.top - pad.bottom
+  };
+}
+
+      draw() {
+        drawImage(this.image, this.x, this.y, this.width, this.height);
+      }
+    }
+
+    const state = {
+    images: null,
+    player: null,
+    obstacles: [],
+    confetti: [],
+    spawnTimer: 0,
+    score: 0,
+    gameWon: false,
+    gameOver: false,
+    shakeTimer: 0,
+    started: false,
+    roadScroll: 0,
+    worldSpeed: 4,
+    elapsedFrames: 0,
+    lastSpawnLane: null
+    };
+
+    function resetGame() {
+  state.player.reset();
+  state.obstacles = [];
+  state.confetti = [];
+  state.spawnTimer = 0;
+  state.score = 0;
+  state.gameWon = false;
+  state.gameOver = false;
+  state.shakeTimer = 0;
+  state.elapsedFrames = 0;
+  state.roadScroll = 0;
+  state.lastSpawnLane = null;
+  state.started = true;
+}
+
+  function goToStage3() {
+  window.location.href = 'Stage 3.html';
+  }
+
+  function getDifficultyProgress() {
+  return Math.min(state.score / FINISH_DISTANCE, 1);
+  }
+
+  function getCurrentSpawnInterval() {
+  const progress = getDifficultyProgress();
+  return Math.max(38, Math.floor(80 - progress * 32));
+  }
+
+  function getCurrentSpeedMultiplier() {
+  const progress = getDifficultyProgress();
+  return 1 + progress * 0.9;
+  }
+
+  function canSpawnInLane(lane, minGap = 170) {
+  return !state.obstacles.some(obs => obs.lane === lane && obs.y < minGap);
+}
+
+    function spawnObstacle() {
+  const candidateLanes = [0, 1, 2];
+  const playerLane = state.player.lane;
+
+  // Obstacles that are close enough to matter soon
+  const dangerZone = state.obstacles.filter(obs => obs.y > 40 && obs.y < HEIGHT - 220);
+
+  const blockedLanes = new Set(dangerZone.map(obs => obs.lane));
+  let safeLanes = candidateLanes.filter(lane => !blockedLanes.has(lane));
+
+  // If only one safe lane exists, keep it safe
+  if (safeLanes.length === 1) {
+    const forcedLane = blockedLanes.has(playerLane)
+      ? safeLanes[0]
+      : candidateLanes.filter(l => l !== safeLanes[0])[Math.floor(Math.random() * 2)];
+
+    const obs = new Obstacle(state.images);
+    obs.lane = forcedLane;
+    obs.x = obs.lane * LANE_WIDTH + LANE_WIDTH / 2 - obs.width / 2;
+    state.obstacles.push(obs);
+    state.lastSpawnLane = obs.lane;
+    return;
+  }
+
+  // Avoid repeating the same lane too often
+  let allowedLanes = candidateLanes.filter(lane => lane !== state.lastSpawnLane);
+
+  // If filtering becomes too strict, fall back
+  if (allowedLanes.length === 0) {
+    allowedLanes = [...candidateLanes];
+  }
+
+  allowedLanes = allowedLanes.filter(lane => canSpawnInLane(lane));
+  if (allowedLanes.length === 0) return;
+
+  // Prefer lanes that do not immediately trap the player
+  let preferredLanes = allowedLanes.filter(lane => {
+    if (lane === playerLane) return true;
+    const adjacent = Math.abs(lane - playerLane) === 1;
+    return adjacent || !blockedLanes.has(playerLane);
+  });
+
+  if (preferredLanes.length === 0) {
+    preferredLanes = allowedLanes;
+  }
+
+  const chosenLane = preferredLanes[Math.floor(Math.random() * preferredLanes.length)];
+
+  const obs = new Obstacle(state.images);
+  obs.lane = chosenLane;
+  obs.x = obs.lane * LANE_WIDTH + LANE_WIDTH / 2 - obs.width / 2;
+  state.obstacles.push(obs);
+  state.lastSpawnLane = obs.lane;
+}
+
+    function updateGame() {
+      if (!state.started) return;
+      if (state.gameOver && !state.gameWon) return;
+
+      if (state.shakeTimer > 0) state.shakeTimer -= 1;
+
+      // Distance increases over time (not per obstacle)
+      if (!state.gameWon) {
+      state.score += 0.02 * getCurrentSpeedMultiplier();
+      }
+
+      // Win condition
+      if (state.score >= FINISH_DISTANCE) {
+      state.score = FINISH_DISTANCE;
+      state.gameWon = true;
+      state.obstacles = [];
+      if (state.confetti.length === 0) {
+      for (let c = 0; c < 80; c++) state.confetti.push(new Confetti());
+      }
+    }
+      
+
+      state.elapsedFrames += 1;
+      state.worldSpeed = 4 + getDifficultyProgress() * 4;
+      state.roadScroll += state.worldSpeed;
+      if (state.roadScroll >= HEIGHT) {
+      state.roadScroll -= HEIGHT;
+      }
+
+      if (!state.gameWon) {
+      state.spawnTimer += 1;
+      if (state.spawnTimer >= getCurrentSpawnInterval()) {
+      spawnObstacle();
+      state.spawnTimer = 0;
+      }
+    }
+
+      for (let i = state.obstacles.length - 1; i >= 0; i--) {
+        const obs = state.obstacles[i];
+        obs.update();
+
+        if (intersects(state.player.getHitbox(), obs.getHitbox())) {
+          state.player.hearts -= 1;
+          state.obstacles.splice(i, 1);
+          state.shakeTimer = 15;
+          if (state.player.hearts <= 0) {
+            state.gameOver = true;
+          }
+          continue;
+        }
+
+        if (obs.y > HEIGHT) {
+        state.obstacles.splice(i, 1);
+        }
+      }
+
+      if (state.gameWon) {
+        for (const piece of state.confetti) piece.update();
+      }
+    }
+
+    function drawBackground(offsetX, offsetY) {
+    const y1 = state.roadScroll % HEIGHT;
+    const y2 = y1 - HEIGHT;
+
+    drawImage(state.images.bg, offsetX, y1 + offsetY, WIDTH, HEIGHT);
+    drawImage(state.images.bg, offsetX, y2 + offsetY, WIDTH, HEIGHT);
+    } 
+
+    function drawUI() {
+      ctx.fillStyle = '#ff5555';
+      ctx.font = 'bold 28px Arial';
+      ctx.fillText(`Hearts: ${state.player.hearts}`, 10, 34);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 24px Arial';
+      ctx.fillText(`Distance: ${Math.floor(state.score)}m`, 10, 66);
+    }
+
+    function drawCenterMessage(title, subtitle, color = '#ffffff') {
+      ctx.textAlign = 'center';
+      ctx.fillStyle = color;
+      ctx.font = 'bold 34px Arial';
+      ctx.fillText(title, WIDTH / 2, HEIGHT / 2 - 10);
+      ctx.font = '20px Arial';
+      ctx.fillText(subtitle, WIDTH / 2, HEIGHT / 2 + 28);
+      ctx.textAlign = 'start';
+    }
+
+    function renderGame() {
+      const shakeStrength = state.shakeTimer > 0 ? 6 : 0;
+      const offsetX = shakeStrength ? (Math.random() * shakeStrength * 2 - shakeStrength) : 0;
+      const offsetY = shakeStrength ? (Math.random() * shakeStrength * 2 - shakeStrength) : 0;
+
+      ctx.clearRect(0, 0, WIDTH, HEIGHT);
+      drawBackground(offsetX, offsetY);
+
+      for (const obs of state.obstacles) obs.draw();
+      state.player.draw(offsetX, offsetY);
+
+      if (state.gameWon) {
+        for (const piece of state.confetti) piece.draw();
+        drawCenterMessage('YOU WIN! 🎉', 'Press Enter to continue', '#ffe04d');
+      } else if (state.gameOver) {
+        drawCenterMessage('GAME OVER', 'Press R to restart', '#ff6161');
+      }
+
+      drawUI();
+    }
+
+    function gameLoop() {
+      updateGame();
+      renderGame();
+      requestAnimationFrame(gameLoop);
+    }
+
+    function movePlayer(direction) {
+      if (!state.started) resetGame();
+      if (state.gameOver || state.gameWon) return;
+      state.player.move(direction);
+    }
+
+    async function init() {
+      try {
+        const imageEntries = await Promise.all(
+          Object.entries(assetPaths).map(async ([key, src]) => [key, await loadImage(src)])
+        );
+        state.images = Object.fromEntries(imageEntries);
+        state.player = new Player(state.images);
+state.started = false;
+renderGame();
+requestAnimationFrame(gameLoop);
+showStageIntro();
+canvas.focus();
+      } catch (error) {
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '20px Arial';
+        ctx.fillText('Failed to load game assets.', 20, 60);
+        ctx.fillText(error.message, 20, 100);
+        console.error(error);
+      }
+    }
+
+window.addEventListener('keydown', (event) => {
+  if (stageIntroActive) {
+    event.preventDefault();
+    hideStageIntro();
+    return;
+  }
+
+  if (introActive) {
+    if ((event.key === 'e' || event.key === 'E' || event.key === 'Enter' || event.key === ' ') && !event.repeat) {
+      event.preventDefault();
+      advanceIntroCutscene();
+    }
+    return;
+  }
+
+  const controlsOpen = !document.getElementById('controls-screen').classList.contains('hidden');
+  if (controlsOpen) {
+    if ((event.key === 'Enter' || event.key === ' ') && !event.repeat) {
+      event.preventDefault();
+      startStage2FromControls();
+    }
+    return;
+  }
+
+    if (state.gameWon && (event.key === 'Enter' || event.key === ' ')) {
+    event.preventDefault();
+    goToStage3();
+  } else if (event.key === 'ArrowLeft') {
+    event.preventDefault();
+    movePlayer('left');
+  } else if (event.key === 'ArrowRight') {
+    event.preventDefault();
+    movePlayer('right');
+  } else if (event.key === 'r' || event.key === 'R') {
+    event.preventDefault();
+    resetGame();
+  }
+});
+    
+document.getElementById('intro-cutscene').addEventListener('click', () => {
+  if (introActive) advanceIntroCutscene();
+});
+
+document.getElementById('play-btn').addEventListener('click', enterFullscreenAndStartStage2);
+
+canvas.addEventListener('click', () => canvas.focus());
+
+init();
+  </script>
+</body>
+</html>

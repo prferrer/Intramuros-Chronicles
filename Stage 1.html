@@ -1,0 +1,1297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Intramuros Chronicles</title>
+    <style>
+        :root {
+            --bg-dark: #0a0a0a;
+            --gold: #d4af37;
+            --gold-dim: #7a6522;
+            --text-gray: #a0a0a0;
+        }
+        body { 
+            margin: 0; padding: 0; 
+            background-color: var(--bg-dark); 
+            color: var(--gold); 
+            font-family: 'Courier New', Courier, monospace; 
+            display: flex; flex-direction: column; align-items: center;
+            min-height: 100vh; overflow-x: hidden; user-select: none;
+        }
+        #game-header { text-align: center; margin-top: 20px; margin-bottom: 20px; letter-spacing: 3px; }
+        .super-title { font-size: 14px; color: var(--gold-dim); margin-bottom: 8px;}
+        .super-title::before, .super-title::after { content: ' ✦ '; color: var(--gold-dim); }
+        #stage-title-display { font-size: 22px; text-transform: uppercase; color: var(--gold); }
+
+        #game-frame {
+            position: relative; width: 95vw; max-width: 1000px; height: 60vh; min-height: 400px;
+            border: 1px solid var(--gold-dim); background-color: #050505; overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.9);
+        }
+        canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+
+#intro-cutscene {
+    position: absolute;
+    inset: 0;
+    z-index: 30;
+    display: none;
+}
+
+#intro-cutscene.show {
+    display: block;
+}
+
+#intro-bg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.intro-dark {
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,0.45);
+    animation: fadeIn 0.25s ease;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+.intro-portrait {
+    position: absolute;
+    bottom: 130px;
+    max-height: 72%;
+    image-rendering: auto;
+    filter: drop-shadow(0 8px 20px rgba(0,0,0,0.5));
+    transition: opacity 0.2s ease;
+    z-index: 2;
+}
+
+.intro-portrait.left {
+    left: 20px;
+}
+
+.intro-portrait.right {
+    right: 20px;
+}
+
+.intro-box {
+    position: absolute;
+    left: 18px;
+    right: 18px;
+    bottom: 18px;
+    min-height: 140px;
+    background: #e8d7b5;
+    border: 4px solid #4a2d14;
+    box-shadow: 0 0 0 2px #b58a52 inset;
+    padding: 18px 20px 14px;
+    z-index: 3;
+}
+
+#intro-name {
+    display: inline-block;
+    margin-bottom: 10px;
+    background: #4a2d14;
+    color: #fff2d0;
+    padding: 8px 18px;
+    font-size: 24px;
+    font-weight: bold;
+}
+
+#intro-text {
+    color: #3a2917;
+    font-size: 24px;
+    line-height: 1.45;
+    font-weight: 600;
+}
+
+#intro-sub {
+    margin-top: 10px;
+    color: #7a5a34;
+    font-size: 12px;
+    letter-spacing: 1px;
+}
+
+
+.stage-intro {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to bottom, rgba(5,5,5,0.55), rgba(0,0,0,0.82)),
+    rgba(0,0,0,0.45);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 50;
+  opacity: 1;
+  transition: opacity 0.9s ease;
+}
+
+.stage-intro.hidden {
+  display: none !important;
+}
+
+.stage-intro-content {
+  text-align: center;
+  color: #f5ecd9;
+  font-family: Georgia, "Times New Roman", serif;
+  transform: translateY(18px) scale(0.98);
+  opacity: 0;
+  animation: introFadeUp 1.1s ease forwards;
+  text-shadow: 0 2px 10px rgba(0,0,0,0.55);
+  padding: 20px 30px;
+  max-width: 800px;
+}
+
+@keyframes introFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+#gameTitle {
+  font-size: 18px;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  color: #b89b5e;
+  margin-bottom: 14px;
+  opacity: 0.95;
+}
+
+#stageIntroTitle {
+  font-size: 56px;
+  line-height: 1.1;
+  margin: 0;
+  color: #f8f1df;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+}
+
+.divider {
+  width: 240px;
+  height: 2px;
+  background: linear-gradient(to right, transparent, #d4af37, transparent);
+  margin: 22px auto 20px;
+  opacity: 0.95;
+}
+
+#stageObjective {
+  font-size: 18px;
+  line-height: 1.6;
+  color: #d7c7a3;
+  margin-top: 0;
+}
+
+.skip-text {
+  margin-top: 22px;
+  font-size: 13px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: #9f8d69;
+  opacity: 0.85;
+}
+
+@media (max-width: 768px) {
+  #stageIntroTitle {
+    font-size: 34px;
+  }
+
+  #gameTitle {
+    font-size: 14px;
+    letter-spacing: 3px;
+  }
+
+  #stageObjective {
+    font-size: 15px;
+  }
+}
+
+        #arcade-hud { 
+            position: absolute; top: 15px; left: 15px; border: 1px solid var(--gold-dim); 
+            padding: 10px 15px; background: rgba(10, 10, 10, 0.85); display: none; 
+            flex-direction: column; gap: 8px; z-index: 5; font-size: 14px; color: var(--gold);
+        }
+        .hud-row { display: flex; justify-content: space-between; gap: 20px;}
+        .stamina-container { display: flex; align-items: center; gap: 10px; width: 100%;}
+        .stamina-bar-bg { flex-grow: 1; height: 6px; background: #222; border: 1px solid var(--gold-dim); }
+        #stamina-fill { height: 100%; width: 100%; background: var(--gold); transition: width 0.1s linear; }
+        #powerupDisplay { color: #3498db; font-weight: bold; animation: blink 1s infinite;}
+        @keyframes blink { 0% { opacity: 1; } 50% { opacity: 0; } 100% { opacity: 1; } }
+
+        #ui-layer { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; display: flex; align-items: center; justify-content: center; flex-direction: column; z-index: 10;}
+        .screen { background: rgba(10, 10, 10, 0.95); border: 1px solid var(--gold); padding: 30px 50px; text-align: center; pointer-events: auto; border-radius: 4px;}
+        .hidden { display: none !important; }
+        h1 { margin-top: 0; font-size: 2.5em; text-transform: uppercase; font-weight: normal; letter-spacing: 2px;}
+        p { font-size: 1em; color: var(--text-gray); line-height: 1.6; }
+
+        button.menu-btn { 
+            background: transparent; color: var(--gold); border: 1px solid var(--gold); 
+            padding: 10px 25px; font-size: 16px; cursor: pointer; margin-top: 20px; 
+            font-family: 'Courier New', Courier, monospace; text-transform: uppercase; transition: 0.2s; 
+        }
+        button.menu-btn:hover { background-color: var(--gold); color: var(--bg-dark); }
+
+        #dialogue-box { 
+            width: 95vw; max-width: 1000px; border: 1px solid var(--gold-dim); border-radius: 4px;
+            padding: 20px; margin-top: 20px; box-sizing: border-box; background: var(--bg-dark); text-align: left;
+        }
+        .speaker { font-weight: bold; color: var(--gold); font-size: 16px; text-transform: uppercase; letter-spacing: 2px; border-bottom: 1px solid var(--gold-dim); padding-bottom: 10px; margin-bottom: 15px;}
+        .speaker::before { content: '✦  '; }
+        #dialogue-text { color: var(--text-gray); font-size: 16px; line-height: 1.8; margin-bottom: 15px;}
+        .continue-hint { color: var(--gold-dim); font-size: 14px; }
+
+        #mobile-controls { position: absolute; bottom: 20px; width: 100%; display: flex; justify-content: space-between; padding: 0 20px; box-sizing: border-box; pointer-events: none; z-index: 10;}
+        .d-pad, .action-pad { display: flex; gap: 10px; pointer-events: auto; }
+        .control-btn { background: rgba(10, 10, 10, 0.8); border: 1px solid var(--gold-dim); width: 60px; height: 60px; color: var(--gold); font-size: 24px; display: flex; align-items: center; justify-content: center; user-select: none; border-radius: 50%;}
+        .control-btn:active { background: var(--gold); color: var(--bg-dark); }
+        @media (min-width: 1024px) { #mobile-controls { display: none; } }
+        
+        .lore-alert { position: absolute; left: 50%; top: 20%; transform: translateX(-50%); color: #3498db; font-size: 20px; letter-spacing: 2px; font-weight: bold; text-shadow: 2px 2px 0 #000; animation: floatUp 2s forwards; }
+        @keyframes floatUp { 0% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; transform: translate(-50%, -30px); } }
+    </style>
+</head>
+
+<body>
+
+    <div id="game-header">
+        <div class="super-title">INTRAMUROS CHRONICLES</div>
+        <div id="stage-title-display">STAGE 1 — THE WALLS</div>
+    </div>
+
+<div id="game-frame">
+    <canvas id="gameCanvas"></canvas>
+
+    <div id="intro-cutscene">
+        <img id="intro-bg" src="Intra.png" alt="Intramuros Background">
+        <div class="intro-dark"></div>
+
+        <img id="intro-left" class="intro-portrait left" src="Juan.png" alt="Player">
+        <img id="intro-right" class="intro-portrait right" src="Mang_Berting.png" alt="Mang Berting">
+
+        <div class="intro-box">
+            <div id="intro-name">Mang Berting</div>
+            <div id="intro-text">Dialogue goes here...</div>
+            <div id="intro-sub">Press E or click to continue</div>
+        </div>
+    </div>
+
+    <div id="arcade-hud">
+            <div class="hud-row">
+                <span id="scoreDisplay">Pesetas: 0</span>
+                <span id="timerDisplay">Time: 03:00</span>
+            </div>
+            <div class="stamina-container">
+                <span>STM:</span>
+                <div class="stamina-bar-bg"><div id="stamina-fill"></div></div>
+            </div>
+            <div id="powerupDisplay" class="hidden">ANTING-ANTING ACTIVE!</div>
+        </div>
+
+        <div id="ui-layer">
+            <div id="start-screen" class="screen hidden">
+                <h1 id="screen-title">THE WALLS</h1>
+                <p><strong>ARROWS</strong> to Move | <strong>SPACE</strong> to Jump</p>
+                <p>Hold <strong>SHIFT</strong> to Sprint (Uses Stamina)</p>
+                <p style="color: var(--gold-dim);">[ Stomp on the Blockers' heads to bounce ]</p>
+               <button id="start-btn" class="menu-btn" onclick="enterFullscreenAndStart()">Begin Escape</button>
+            </div>
+            
+            <div id="game-over-screen" class="screen hidden">
+                <h1 style="color: #e74c3c;" id="game-over-title">BUSTED!</h1>
+                <p id="game-over-desc">The Guardia Civil caught you.</p>
+                <button class="menu-btn" onclick="resetGame()">Restart Run</button>
+            </div>
+            
+            <div id="mobile-controls" class="hidden">
+                <div class="d-pad">
+                    <div class="control-btn" id="btn-left">◀</div>
+                    <div class="control-btn" id="btn-right">▶</div>
+                </div>
+                <div class="action-pad">
+                    <div class="control-btn" id="btn-sprint">⚡</div>
+                    <div class="control-btn" id="btn-jump">▲</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- STAGE INTRO OVERLAY -->
+        <div id="stageIntro" class="stage-intro">
+            <div class="stage-intro-content">
+                <h2 id="gameTitle">Intramuros Chronicles</h2>
+                <h1 id="stageIntroTitle">Stage 1 – The Walls</h1>
+                <div class="divider"></div>
+                <p id="stageObjective">Objective: Escape the guards and reach safety</p>
+                <p class="skip-text">Press any key to continue</p>
+            </div>
+        </div>
+    </div>
+
+    <div id="dialogue-box" class="hidden">  
+        <div class="speaker" id="dialogue-speaker">Mang Berting</div>
+        <div id="dialogue-text">"Quickly, Juan! The guards are everywhere! Scale the walls to lose them!"</div>
+        <div style="display: flex; justify-content: space-between; align-items: flex-end;">
+            <div class="continue-hint">[ Click to continue ]</div>
+            <button id="next-stage-btn" class="menu-btn" style="margin-top: 0;" onclick="continueStory()">Proceed</button>
+        </div>
+    </div>
+</div>
+
+<script>
+
+    function enterFullscreenAndStart() {
+    if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(err => {
+            console.log("Fullscreen failed:", err);
+        });
+    }
+    startGame();
+}
+
+
+    let currentStage = 1;
+
+    // ─── CONFIG ───────────────────────────────────────────────────────────────
+    const CONFIG = {
+        groundHeight: 110, distanceToGoal: 20000,
+        gravity: 0.0032, playerMaxSpeed: 0.75, playerSprintSpeed: 1.20,
+        playerAccel: 0.006, playerFriction: 0.85, playerJumpPower: -1.10,
+        staminaDrain: 0.20, staminaRegen: 0.15,
+        guardSpeedStage1: 0.68, guardSpeedStage2: 0.72, guardSpeedStage3: 0.76,
+        stageTimeLimit: 180,
+        maxParticles: 150, maxObstacles: 80, maxCollectibles: 50, maxEnemies: 20
+    };
+
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    // ─── UI REFS ──────────────────────────────────────────────────────────────
+    const UI = {
+        startScreen:    document.getElementById('start-screen'),
+        gameOverScreen: document.getElementById('game-over-screen'),
+        dialogueBox:    document.getElementById('dialogue-box'),
+        mobileControls: document.getElementById('mobile-controls'),
+        arcadeHud:      document.getElementById('arcade-hud'),
+        startBtn:       document.getElementById('start-btn'),
+        scoreDisplay:   document.getElementById('scoreDisplay'),
+        powerupDisplay: document.getElementById('powerupDisplay'),
+        timerDisplay:   document.getElementById('timerDisplay'),
+        staminaFill:    document.getElementById('stamina-fill'),
+        stageTitle:     document.getElementById('stage-title-display'),
+        screenTitle:    document.getElementById('screen-title'),
+        dialogueText:   document.getElementById('dialogue-text'),
+        nextStageBtn:   document.getElementById('next-stage-btn'),
+        gameOverTitle:  document.getElementById('game-over-title'),
+        gameOverDesc:   document.getElementById('game-over-desc'),
+        dialogueSpeaker:document.getElementById('dialogue-speaker')
+    };
+
+    // ─── SPRITE SYSTEM ────────────────────────────────────────────────────────
+// Sprite frames are transparent PNGs.
+const selectedCharacter = localStorage.getItem('selectedCharacter') || 'Maria';
+
+const SPRITE_FRAMES = {
+    run: [
+        `${selectedCharacter}_running_1.png`,
+        `${selectedCharacter}_running_2.png`,
+        `${selectedCharacter}_running_3.png`
+    ],
+    jump: [
+        `${selectedCharacter}_jumping_1.png`,
+        `${selectedCharacter}_jumping_2.png`,
+        `${selectedCharacter}_jumping_3.png`
+    ]
+};
+
+const loadedSprites = {};
+
+let stageIntroDone = false;
+let stageIntroTimer = null;
+let stageIntroActive = false;
+
+const stageData = {
+  title: "Stage 1 – The Walls",
+  objective: "Escape the guards and reach safety"
+};
+
+function showStageIntro() {
+  const overlay = document.getElementById("stageIntro");
+  if (!overlay) return;
+
+  stageIntroActive = true;
+
+  document.getElementById("stageIntroTitle").textContent = stageData.title;
+  document.getElementById("stageObjective").textContent =
+    "Objective: " + stageData.objective;
+
+  overlay.classList.remove("hidden");
+
+  if (stageIntroTimer) {
+    clearTimeout(stageIntroTimer);
+  }
+
+  stageIntroTimer = setTimeout(() => {
+    hideStageIntro();
+  }, 5000);
+}
+
+function hideStageIntro() {
+  const overlay = document.getElementById("stageIntro");
+  if (!overlay) return;
+
+  stageIntroActive = false;
+
+  if (stageIntroTimer) {
+    clearTimeout(stageIntroTimer);
+    stageIntroTimer = null;
+  }
+
+  overlay.classList.add("hidden");
+
+  document.getElementById('intro-cutscene').classList.add('show');
+  introActive = true;
+  introIndex = 0;
+  updateIntroCutscene();
+}
+
+function updateIntroCutscene() {
+    const line = introDialogue[introIndex];
+    if (!line) return;
+
+    document.getElementById('intro-name').textContent = line.speaker;
+    document.getElementById('intro-text').textContent = line.text;
+
+    const leftPortrait = document.getElementById('intro-left');
+    const rightPortrait = document.getElementById('intro-right');
+
+    leftPortrait.src = selectedCharacter === 'Maria' ? 'Maria.png' : 'Juan.png';
+    leftPortrait.alt = selectedCharacter === 'Maria' ? 'Maria' : 'Juan';
+
+    if (line.speaker === playerName) {
+        leftPortrait.style.opacity = '1';
+        rightPortrait.style.opacity = '0.45';
+    } else {
+        leftPortrait.style.opacity = '0.45';
+        rightPortrait.style.opacity = '1';
+    }
+}
+
+function advanceIntroCutscene() {
+    if (!introActive) return;
+
+    introIndex++;
+
+    if (introIndex >= introDialogue.length) {
+        endIntroCutscene();
+        return;
+    }
+
+    updateIntroCutscene();
+}
+
+function endIntroCutscene() {
+    introActive = false;
+    document.getElementById('intro-cutscene').classList.remove('show');
+
+    UI.screenTitle.innerText = "THE WALLS";
+    UI.startScreen.classList.remove('hidden');
+}
+
+function loadAllSprites() {
+    const allFiles = [...SPRITE_FRAMES.run, ...SPRITE_FRAMES.jump];
+    let loaded = 0;
+
+    allFiles.forEach(src => {
+        const img = new Image();
+        loadedSprites[src] = { img, offscreen: null, ready: false };
+
+        img.onload = () => {
+            loadedSprites[src].offscreen = img;
+            loadedSprites[src].ready = true;
+            loaded++;
+
+            if (loaded === allFiles.length) {
+                UI.startBtn.innerText = "Begin Escape";
+            }
+        };
+
+        img.onerror = () => {
+            console.error("Failed to load sprite:", src);
+            loadedSprites[src].ready = false;
+            loaded++;
+        };
+
+        img.src = src;
+    });
+}
+
+loadAllSprites();
+
+    // ─── ANIMATION STATE ──────────────────────────────────────────────────────
+    // animFrame cycles through 0-2 for both run and jump sets
+    // We advance frame every N ms depending on speed
+    let animFrame       = 0;
+    let animTimer       = 0;
+    const RUN_FRAME_MS  = 120;  // ms per run frame
+    const JUMP_FRAME_MS = 160;  // ms per jump frame
+
+    function getPlayerSprite(isGrounded, isMoving, dt) {
+        if (!isGrounded) {
+            // JUMPING animation
+            animTimer += dt;
+            if (animTimer >= JUMP_FRAME_MS) { animFrame = (animFrame + 1) % 3; animTimer = 0; }
+            return SPRITE_FRAMES.jump[animFrame];
+        } else if (isMoving) {
+            // RUNNING animation — speed up frames when sprinting
+            const frameMs = (keys['ShiftLeft'] || keys['ShiftRight'] || keys['Sprint']) ? RUN_FRAME_MS * 0.6 : RUN_FRAME_MS;
+            animTimer += dt;
+            if (animTimer >= frameMs) { animFrame = (animFrame + 1) % 3; animTimer = 0; }
+            return SPRITE_FRAMES.run[animFrame];
+        } else {
+            // IDLE — hold first run frame, reset timer
+            animTimer = 0; animFrame = 0;
+            return SPRITE_FRAMES.run[0];
+        }
+    }
+
+    function drawSpriteFrame(src, x, y, w, h, facingLeft) {
+    const sprite = loadedSprites[src];
+    if (!sprite || !sprite.ready) {
+        console.log("Sprite not ready:", src, sprite);
+        return false;
+    }
+
+    ctx.save();
+    ctx.translate(x + w / 2, y + h / 2);
+    if (facingLeft) ctx.scale(-1, 1);
+    ctx.drawImage(sprite.offscreen, -w / 2, -h / 2, w, h);
+    ctx.restore();
+    return true;
+}
+
+const playerName = selectedCharacter === 'Maria' ? 'Maria' : 'Juan';
+
+let introIndex = 0;
+let introActive = true;
+
+const introDialogue = [
+    {
+        speaker: playerName,
+        text: "Uh... excuse me... where am I?"
+    },
+    {
+        speaker: "Mang Berting",
+        text: "Easy there, hijo. You look lost. This is Intramuros."
+    },
+    {
+        speaker: playerName,
+        text: "Intramuros...? That can't be right..."
+    },
+    {
+        speaker: "Mang Berting",
+        text: "Strange clothes, strange look... you must not be from around here."
+    },
+    {
+        speaker: "Mang Berting",
+        text: "I am Mang Berting. I give tours in my kalesa. Come, I will help you."
+    },
+    {
+        speaker: playerName,
+        text: "A kalesa...?"
+    },
+    {
+        speaker: "Mang Berting",
+        text: "Haha! Just wait here. I will go get it."
+    }
+];
+
+    // ─── CANVAS RESIZE ────────────────────────────────────────────────────────
+    function resizeCanvas() {
+        const frame = document.getElementById('game-frame');
+        canvas.width  = frame.clientWidth;
+        canvas.height = frame.clientHeight;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    // ─── GAME STATE ──────────────────────────────────────────────────────────
+    let gameState = 'START', lastTime = 0, absoluteTime = 0, cameraX = 0, nextSpawnX = 800;
+    let isCinematic = false, endTriggered = false, score = 0, keys = {}, timeLeft = 0;
+    let screenShakeTimer = 0, stage3CinematicState = 0, kalesaXOffset = 0;
+
+    // ─── PLAYER ──────────────────────────────────────────────────────────────
+    class Player {
+        constructor() { this.width = 55; this.height = 80; this.reset(); }
+        reset() {
+            this.x = canvas.width * 0.25;
+            if (currentStage === 3) { this.y = -200; this.grounded = false; }
+            else { this.y = canvas.height - CONFIG.groundHeight - this.height; this.grounded = true; }
+            this.vx = 0; this.vy = 0; this.doubleJumped = false;
+            this.stumbleTimer = 0; this.invincibleTimer = 0; this.powerupCooldown = 0;
+            this.facing = 1; this.stamina = 100;
+            this.isMoving = false;
+        }
+
+        update(dt) {
+            if (this.powerupCooldown > 0) this.powerupCooldown -= dt;
+
+            if (isCinematic) {
+                if (currentStage === 1) {
+                    this.x += 0.4 * dt; if (this.x > CONFIG.distanceToGoal + 100) { this.y -= 0.4 * dt; this.vy = 0; }
+                } else if (currentStage === 2) {
+                    this.x += 0.4 * dt; if (this.x > CONFIG.distanceToGoal + 100) { this.grounded = false; this.vy += CONFIG.gravity * dt; this.y += this.vy * dt; }
+                } else if (currentStage === 3) {
+                    if (stage3CinematicState === 0) {
+                        this.x += 0.6 * dt;
+                        if (this.x > CONFIG.distanceToGoal + 50) { stage3CinematicState = 1; this.vx = CONFIG.playerSprintSpeed * 1.5; this.vy = 0; }
+                    } else if (stage3CinematicState === 1) {
+                        this.x += this.vx * dt;
+                        if (this.x > CONFIG.distanceToGoal + 180) { this.x = CONFIG.distanceToGoal + 180; this.y = canvas.height - CONFIG.groundHeight - 160; this.vx = 0; stage3CinematicState = 2; }
+                    } else if (stage3CinematicState === 2) {
+                        kalesaXOffset += 0.8 * dt; this.x += 0.8 * dt;
+                        if (kalesaXOffset > 800) { stage3CinematicState = 3; }
+                    }
+                }
+                this.isMoving = true;
+                cameraX = this.x - (canvas.width * 0.25); return;
+            }
+
+            let isPressingMove = false;
+            let isSprinting = (keys['ShiftLeft'] || keys['ShiftRight'] || keys['Sprint']) && this.stamina > 0;
+            if (this.invincibleTimer > 0) isSprinting = true;
+
+            let currentAccel    = isSprinting ? CONFIG.playerAccel * 1.8 : CONFIG.playerAccel;
+            let currentMaxSpeed = isSprinting ? CONFIG.playerSprintSpeed : CONFIG.playerMaxSpeed;
+
+            if (currentStage === 3 && !this.grounded && this.x <= canvas.width * 0.25 + 10) {
+                isPressingMove = false;
+            } else {
+                if (keys['ArrowRight'] || keys['KeyD']) { this.vx += currentAccel * dt; this.facing = 1; isPressingMove = true; }
+                if (keys['ArrowLeft']  || keys['KeyA']) { this.vx -= currentAccel * dt; this.facing = -1; isPressingMove = true; }
+            }
+
+            if (!isPressingMove) { this.vx *= CONFIG.playerFriction; if (Math.abs(this.vx) < 0.01) this.vx = 0; }
+
+            if (isSprinting && isPressingMove && this.invincibleTimer <= 0) {
+                this.stamina -= CONFIG.staminaDrain * dt; if (this.stamina < 0) this.stamina = 0;
+            } else if (!isSprinting || !isPressingMove) {
+                this.stamina += CONFIG.staminaRegen * dt; if (this.stamina > 100) this.stamina = 100;
+            }
+
+            this.vx = Math.max(-currentMaxSpeed, Math.min(currentMaxSpeed, this.vx));
+            this.x += this.vx * dt;
+            this.isMoving = isPressingMove || Math.abs(this.vx) > 0.05;
+            cameraX = this.x - (canvas.width * 0.25);
+
+            let currentGravity = CONFIG.gravity;
+            if (this.vy < 0 && !(keys['Space'] || keys['ArrowUp'])) currentGravity *= 2.5;
+            this.vy += currentGravity * dt; if (this.vy > 2.5) this.vy = 2.5;
+            this.y += this.vy * dt;
+
+            if (this.y + this.height >= canvas.height - CONFIG.groundHeight) {
+                this.y = canvas.height - CONFIG.groundHeight - this.height;
+                if (!this.grounded) {
+                    spawnParticles(this.x + this.width/2, this.y + this.height, '#95a5a6', 10, 'dust');
+                    if (currentStage === 3 && this.x <= canvas.width * 0.25 + 10) screenShakeTimer = 150;
+                }
+                this.vy = 0; this.grounded = true; this.doubleJumped = false;
+            }
+
+            if (this.stumbleTimer > 0)  this.stumbleTimer  -= dt;
+            if (this.invincibleTimer > 0) {
+                this.invincibleTimer -= dt;
+                UI.powerupDisplay.innerText = "ANTING-ANTING ACTIVE!"; UI.powerupDisplay.style.color = "#3498db"; UI.powerupDisplay.style.display = 'block';
+                if (Math.random() > 0.7) spawnParticles(this.x + this.width/2, this.y + this.height/2, '#3498db', 1, 'magic');
+            } else if (this.powerupCooldown > 0) {
+                UI.powerupDisplay.innerText = "RECHARGING..."; UI.powerupDisplay.style.color = "var(--gold-dim)"; UI.powerupDisplay.style.display = 'block';
+            } else {
+                UI.powerupDisplay.style.display = 'none';
+            }
+        }
+
+        draw(ctx, dt) {
+            const screenX = this.x - cameraX;
+            const facingLeft = (this.facing === -1);
+
+            // Determine which sprite frame to use
+            const spriteSrc = getPlayerSprite(this.grounded, this.isMoving, dt);
+
+            // Draw dimensions — keep aspect roughly matching original images
+            // run frames: ~234×354 ≈ 0.66 ratio | jump frames: ~255×378 ≈ 0.67 ratio
+            const drawH = this.height * 1.6;
+            const drawW = drawH * 0.67;
+            const drawX = screenX + (this.width / 2) - (drawW / 2);
+            const drawY = this.y + this.height - drawH + 10; // anchor feet to bottom
+
+            ctx.save();
+
+            // Stumble flash
+            if (this.stumbleTimer > 0 && Math.floor(absoluteTime / 100) % 2 === 0) ctx.globalAlpha = 0.45;
+
+            // Anting-anting glow
+            if (this.invincibleTimer > 0) { ctx.shadowBlur = 18; ctx.shadowColor = "#3498db"; }
+
+            const drawn = drawSpriteFrame(spriteSrc, drawX, drawY, drawW, drawH, facingLeft);
+
+            // Fallback rectangle if sprites not loaded
+            if (!drawn) {
+                ctx.fillStyle = this.invincibleTimer > 0 ? '#3498db' : '#ecf0f1';
+                ctx.fillRect(screenX, this.y, this.width, this.height);
+            }
+
+            ctx.restore();
+        }
+    }
+
+    // ─── GUARD ───────────────────────────────────────────────────────────────
+    class Guard {
+        constructor() { this.width = 45; this.height = 85; this.reset(); }
+        reset() {
+            this.x = -400;
+            if (currentStage === 3) { this.y = -400; this.vy = 0; }
+            else { this.y = canvas.height - CONFIG.groundHeight - this.height; this.vy = 0; }
+        }
+        update(dt, playerX) {
+            if (currentStage === 3 && this.y + this.height < canvas.height - CONFIG.groundHeight) {
+                this.vy = (this.vy || 0) + CONFIG.gravity * dt; this.y += this.vy * dt;
+                if (this.y + this.height >= canvas.height - CONFIG.groundHeight) { this.y = canvas.height - CONFIG.groundHeight - this.height; this.vy = 0; }
+            }
+            if (isCinematic) return;
+            let isStartingDrop = (currentStage === 3 && !player.grounded && playerX <= canvas.width * 0.25 + 10);
+            if (isStartingDrop) return;
+            let baseSpeed = currentStage === 1 ? CONFIG.guardSpeedStage1 : (currentStage === 2 ? CONFIG.guardSpeedStage2 : CONFIG.guardSpeedStage3);
+            let dynamicSpeed = baseSpeed;
+            let distToPlayer = playerX - this.x;
+            if (timeLeft <= 0) { dynamicSpeed = CONFIG.playerSprintSpeed * 1.1; }
+            else {
+                if (distToPlayer > canvas.width * 0.35) dynamicSpeed = baseSpeed * 1.15;
+                else if (distToPlayer < 180) {
+                    dynamicSpeed = player.stumbleTimer <= 0 ? CONFIG.playerMaxSpeed * 0.90 : baseSpeed;
+                }
+            }
+            this.x += dynamicSpeed * dt;
+            let maxDist = canvas.width * 0.35;
+            if (playerX - this.x > maxDist) this.x = playerX - maxDist;
+        }
+        draw(ctx) {
+            let isGrounded = this.x > cameraX - 250 && !isCinematic && this.y >= canvas.height - CONFIG.groundHeight - this.height;
+            ctx.save();
+            ctx.translate((this.x - cameraX) + this.width / 2, this.y + this.height / 2 + (isGrounded ? Math.abs(Math.sin(absoluteTime * 0.01)) * 6 : 0));
+            if (isGrounded) ctx.rotate(0.05);
+
+            let armorColor  = '#1a3c55';
+            let armorDetail = '#7a221a';
+            let helmColor   = '#555';
+            let distToPlayer = player.x - this.x;
+
+            if (distToPlayer < 180 && distToPlayer > 0 && !isCinematic) {
+                ctx.strokeStyle = '#222'; ctx.lineWidth = 10; ctx.lineCap = 'round';
+                ctx.beginPath(); ctx.moveTo(0, -15); ctx.lineTo(50, -20); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(-10, -5); ctx.lineTo(40, -5); ctx.stroke();
+                ctx.fillStyle = helmColor; ctx.beginPath(); ctx.arc(50, -20, 8, 0, Math.PI*2); ctx.fill();
+                ctx.beginPath(); ctx.arc(40, -5, 8, 0, Math.PI*2); ctx.fill();
+            } else {
+                ctx.strokeStyle = '#222'; ctx.lineWidth = 10; ctx.beginPath(); ctx.moveTo(0, -15); ctx.lineTo(25, 5); ctx.stroke();
+                ctx.strokeStyle = '#333'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(-15, 30); ctx.lineTo(50, -40); ctx.stroke();
+                ctx.fillStyle = '#444'; ctx.beginPath(); ctx.moveTo(50,-40); ctx.lineTo(65,-55); ctx.lineTo(55,-30); ctx.fill();
+            }
+            ctx.fillStyle = armorColor; ctx.beginPath(); ctx.roundRect(-18, -25, 36, 45, 8); ctx.fill();
+            ctx.strokeStyle = armorDetail; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(-18, -15); ctx.lineTo(18, 15); ctx.stroke();
+            ctx.fillStyle = '#555'; ctx.beginPath(); ctx.arc(0, -35, 14, 0, Math.PI*2); ctx.fill();
+            ctx.fillStyle = helmColor; ctx.beginPath(); ctx.arc(0, -38, 16, Math.PI, 0); ctx.fill();
+            ctx.beginPath(); ctx.moveTo(-25, -38); ctx.quadraticCurveTo(0, -55, 25, -38); ctx.stroke(); ctx.fillRect(-3, -55, 6, 15);
+            ctx.restore();
+        }
+    }
+
+    // ─── BLOCKER ─────────────────────────────────────────────────────────────
+    class Blocker {
+        constructor() { this.active = false; }
+        spawn(x, y) { this.x = x; this.y = y; this.width = 40; this.height = 75; this.active = true; this.vx = -0.10; }
+        update(dt) { if (this.active && !isCinematic) this.x += this.vx * dt; }
+        draw(ctx) {
+            if (!this.active) return;
+            ctx.save();
+            ctx.translate((this.x - cameraX) + this.width/2, this.y + this.height/2 + Math.abs(Math.sin(absoluteTime * 0.01)) * 3);
+            ctx.rotate(-0.05);
+            ctx.fillStyle = '#7a221a'; ctx.beginPath(); ctx.roundRect(-18, -20, 36, 45, 5); ctx.fill();
+            ctx.fillStyle = '#444';    ctx.beginPath(); ctx.arc(0, -28, 10, 0, Math.PI*2); ctx.fill();
+            ctx.fillStyle = '#222';    ctx.beginPath(); ctx.arc(0, -31, 12, Math.PI, 0);   ctx.fill();
+            ctx.fillStyle = '#333';    ctx.fillRect(12, -15, 25, 4);
+            ctx.restore();
+        }
+    }
+
+    // ─── OBSTACLE ────────────────────────────────────────────────────────────
+    class Obstacle {
+        constructor() { this.active = false; }
+        spawn(x, y, w, h, type) { this.x = x; this.y = y; this.width = w; this.height = h; this.type = type; this.active = true; }
+        draw(ctx) {
+            if (!this.active) return;
+            let drawX = this.x - cameraX;
+            if (this.type === 'crate') {
+                ctx.fillStyle = '#4a235a'; ctx.fillRect(drawX, this.y, this.width, this.height);
+                ctx.strokeStyle = '#111'; ctx.lineWidth = 3; ctx.strokeRect(drawX, this.y, this.width, this.height);
+                ctx.beginPath(); ctx.moveTo(drawX, this.y + 8); ctx.lineTo(drawX + this.width, this.y + 8); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(drawX, this.y + this.height - 8); ctx.lineTo(drawX + this.width, this.y + this.height - 8); ctx.stroke();
+            } else if (this.type === 'platform') {
+                ctx.fillStyle = '#333'; ctx.fillRect(drawX, this.y, this.width, this.height);
+                ctx.strokeStyle = '#111'; ctx.lineWidth = 2; ctx.strokeRect(drawX, this.y, this.width, this.height);
+                ctx.fillStyle = '#444'; ctx.fillRect(drawX, this.y, this.width, 8);
+            } else if (this.type === 'barrel') {
+                ctx.fillStyle = '#5d4037'; ctx.beginPath(); ctx.arc(drawX + this.width/2, this.y + this.height/2, this.width/2, 0, Math.PI*2); ctx.fill();
+                ctx.strokeStyle = '#111'; ctx.lineWidth = 3; ctx.stroke();
+                ctx.beginPath(); ctx.arc(drawX + this.width/2, this.y + this.height/2, this.width/2 - 8, 0, Math.PI*2); ctx.stroke();
+            } else if (this.type === 'spikes') {
+                ctx.fillStyle = '#222'; ctx.fillRect(drawX, this.y + this.height - 8, this.width, 8);
+                ctx.fillStyle = '#444'; ctx.strokeStyle = '#111'; ctx.lineWidth = 2;
+                for (let i = 0; i < this.width; i += 12) {
+                    ctx.beginPath(); ctx.moveTo(drawX + i, this.y + this.height - 8); ctx.lineTo(drawX + i + 6, this.y); ctx.lineTo(drawX + i + 12, this.y + this.height - 8); ctx.fill(); ctx.stroke();
+                }
+            }
+        }
+    }
+
+    // ─── COLLECTIBLE ─────────────────────────────────────────────────────────
+    class Collectible {
+        constructor() { this.active = false; }
+        spawn(x, y, type) { this.x = x; this.y = y; this.type = type; this.active = true; }
+        draw(ctx) {
+            if (!this.active) return;
+            let drawX = this.x - cameraX; let floatY = this.y + Math.sin(absoluteTime * 0.005) * 8;
+            if (this.type === 'coin') {
+                ctx.fillStyle = '#b7950b'; ctx.beginPath(); ctx.arc(drawX, floatY, 12, 0, Math.PI*2); ctx.fill();
+                ctx.fillStyle = '#f1c40f'; ctx.beginPath(); ctx.arc(drawX, floatY,  6, 0, Math.PI*2); ctx.fill();
+            } else if (this.type === 'powerup') {
+                ctx.fillStyle = '#3498db'; ctx.shadowBlur = 10; ctx.shadowColor = "#3498db";
+                ctx.beginPath(); ctx.moveTo(drawX, floatY - 12); ctx.lineTo(drawX + 12, floatY); ctx.lineTo(drawX, floatY + 12); ctx.lineTo(drawX - 12, floatY); ctx.fill();
+                ctx.shadowBlur = 0;
+            } else if (this.type === 'lore') {
+                ctx.fillStyle = '#7f8c8d'; ctx.fillRect(drawX - 12, floatY - 15, 24, 30);
+                ctx.strokeStyle = '#222'; ctx.lineWidth = 3; ctx.strokeRect(drawX - 12, floatY - 15, 24, 30);
+            }
+        }
+    }
+
+    // ─── PARTICLE ────────────────────────────────────────────────────────────
+    class Particle {
+        constructor() { this.active = false; }
+        spawn(x, y, color, size, type) {
+            this.x = x; this.y = y; this.color = color; this.size = size; this.type = type;
+            this.vx = (Math.random() - 0.5) * 1.5; this.vy = (Math.random() - 1) * 1.5;
+            this.life = 1.0; this.active = true;
+        }
+        update(dt) {
+            if (!this.active) return;
+            this.x += this.vx * dt; this.y += this.vy * dt;
+            if (this.type === 'wood')  this.vy += 0.004 * dt;
+            if (this.type === 'ember') this.vy -= 0.002 * dt;
+            this.life -= 0.015; if (this.life <= 0) this.active = false;
+        }
+        draw(ctx) {
+            if (!this.active) return;
+            ctx.fillStyle = this.color; ctx.globalAlpha = Math.max(0, this.life);
+            ctx.beginPath(); ctx.arc(this.x - cameraX, this.y, this.size, 0, Math.PI*2); ctx.fill();
+            ctx.globalAlpha = 1.0;
+        }
+    }
+
+    // ─── POOLS ───────────────────────────────────────────────────────────────
+    const obstaclesPool   = Array.from({length: CONFIG.maxObstacles},   () => new Obstacle());
+    const particlesPool   = Array.from({length: CONFIG.maxParticles},   () => new Particle());
+    const collectiblesPool= Array.from({length: CONFIG.maxCollectibles},() => new Collectible());
+    const blockersPool    = Array.from({length: CONFIG.maxEnemies},     () => new Blocker());
+
+    function getFreeFromPool(pool) { return pool.find(item => !item.active); }
+    function spawnParticles(x, y, color, count, type='wood') {
+        for (let i = 0; i < count; i++) {
+            let p = getFreeFromPool(particlesPool);
+            if (p) p.spawn(x, y, color, type === 'wood' ? Math.random() * 6 + 3 : Math.random() * 4 + 2, type);
+        }
+    }
+    function showFloatingText(text) {
+        let el = document.createElement('div'); el.className = 'lore-alert'; el.innerText = text;
+        document.getElementById('game-frame').appendChild(el); setTimeout(() => el.remove(), 2000);
+    }
+
+    const player = new Player();
+    const guard  = new Guard();
+
+    // ─── INPUT ───────────────────────────────────────────────────────────────
+    window.addEventListener('keydown', e => {
+    if (stageIntroActive) {
+        hideStageIntro();
+        return;
+    }
+
+    if (introActive) {
+        if ((e.code === 'KeyE' || e.code === 'Space' || e.code === 'Enter') && !e.repeat) {
+            advanceIntroCutscene();
+        }
+        return;
+    }
+
+    if (!keys[e.code]) {
+        keys[e.code] = true;
+        if (e.code === 'Space' || e.code === 'ArrowUp') triggerJump();
+    }
+});
+
+document.getElementById('intro-cutscene').addEventListener('click', () => {
+    if (introActive) advanceIntroCutscene();
+});
+    window.addEventListener('keyup', e => { keys[e.code] = false; });
+    document.getElementById('btn-left').addEventListener('touchstart',  (e) => { e.preventDefault(); keys['ArrowLeft']  = true;  });
+    document.getElementById('btn-left').addEventListener('touchend',    (e) => { e.preventDefault(); keys['ArrowLeft']  = false; });
+    document.getElementById('btn-right').addEventListener('touchstart', (e) => { e.preventDefault(); keys['ArrowRight'] = true;  });
+    document.getElementById('btn-right').addEventListener('touchend',   (e) => { e.preventDefault(); keys['ArrowRight'] = false; });
+    document.getElementById('btn-jump').addEventListener('touchstart',  (e) => { e.preventDefault(); triggerJump(); });
+    document.getElementById('btn-sprint').addEventListener('touchstart',(e) => { e.preventDefault(); keys['Sprint'] = true;  });
+    document.getElementById('btn-sprint').addEventListener('touchend',  (e) => { e.preventDefault(); keys['Sprint'] = false; });
+
+    function triggerJump() {
+        if (isCinematic || gameState !== 'PLAYING') return;
+        if (player.grounded) {
+            player.vy = CONFIG.playerJumpPower; player.grounded = false;
+            spawnParticles(player.x + player.width/2, player.y + player.height, '#333', 8, 'dust');
+        } else if (!player.doubleJumped) {
+            player.vy = CONFIG.playerJumpPower * 0.8; player.doubleJumped = true;
+            spawnParticles(player.x + player.width/2, player.y + player.height, '#3498db', 10, 'magic');
+        }
+    }
+
+    // ─── RESET / START ───────────────────────────────────────────────────────
+    function resetGame() {
+        isCinematic = false; endTriggered = false; absoluteTime = 0; keys = {};
+        stage3CinematicState = 0; kalesaXOffset = 0; animFrame = 0; animTimer = 0;
+        timeLeft = CONFIG.stageTimeLimit; nextSpawnX = canvas.width * 0.3 + 800;
+        player.reset(); guard.reset();
+        obstaclesPool.forEach(o => o.active = false); particlesPool.forEach(p => p.active = false);
+        collectiblesPool.forEach(c => c.active = false); blockersPool.forEach(b => b.active = false);
+        UI.gameOverScreen.classList.add('hidden'); UI.dialogueBox.classList.add('hidden');
+        UI.startScreen.classList.add('hidden'); UI.mobileControls.classList.remove('hidden');
+        UI.arcadeHud.style.display = 'flex'; UI.scoreDisplay.innerText = `Pesetas: ${score}`;
+        gameState = 'PLAYING'; lastTime = performance.now(); requestAnimationFrame(loop);
+    }
+    function startGame() { resetGame(); }
+
+    // ─── SPAWNING ────────────────────────────────────────────────────────────
+    function spawnEnvironment() {
+        if (nextSpawnX < CONFIG.distanceToGoal - 800 && nextSpawnX < cameraX + canvas.width + 1000) {
+            let progress  = player.x / CONFIG.distanceToGoal;
+            let spawnGap  = currentStage === 3 ? 350 - (progress * 150) : 400 - (progress * 180);
+            let randType  = Math.random();
+            let obs       = getFreeFromPool(obstaclesPool);
+
+            if (currentStage === 2 && Math.random() > 0.6) {
+                let blocker = getFreeFromPool(blockersPool);
+                if (blocker) blocker.spawn(nextSpawnX, canvas.height - CONFIG.groundHeight - 75);
+            } else if (currentStage === 3 && Math.random() > 0.6) {
+                if (obs) {
+                    if (Math.random() > 0.5) obs.spawn(nextSpawnX, canvas.height - CONFIG.groundHeight - 45, 45, 45, 'crate');
+                    else obs.spawn(nextSpawnX, canvas.height - CONFIG.groundHeight - 15, 70, 15, 'spikes');
+                }
+            } else if (obs) {
+                if (randType > 0.5) {
+                    obs.spawn(nextSpawnX, canvas.height - CONFIG.groundHeight - 100 - Math.random() * 30, 120 + Math.random() * 80, 15, 'platform');
+                } else {
+                    obs.spawn(nextSpawnX, canvas.height - CONFIG.groundHeight - 45, 45, 45, 'crate');
+                    if (Math.random() > 0.7) { let obs2 = getFreeFromPool(obstaclesPool); if (obs2) obs2.spawn(nextSpawnX, canvas.height - CONFIG.groundHeight - 90, 45, 45, 'crate'); }
+                }
+            }
+
+            let col = getFreeFromPool(collectiblesPool);
+            if (col) {
+                let spawnY = canvas.height - CONFIG.groundHeight - 80 - (randType > 0.5 ? 80 : 0);
+                if (Math.random() > 0.98)      col.spawn(nextSpawnX + 80, spawnY - 40, 'lore');
+                else if (Math.random() > 0.96) col.spawn(nextSpawnX + 80, spawnY, 'powerup');
+                else                           col.spawn(nextSpawnX + 80, spawnY, 'coin');
+            }
+            nextSpawnX += spawnGap + Math.random() * 200;
+        }
+    }
+
+    // ─── WIN ─────────────────────────────────────────────────────────────────
+    function triggerWin() {
+        if (endTriggered) return;
+        endTriggered = true; gameState = 'WON';
+        let timeBonus = Math.floor(timeLeft) * 50; score += timeBonus;
+        UI.scoreDisplay.innerText = `Pesetas: ${score}`;
+        UI.mobileControls.classList.add('hidden'); UI.arcadeHud.style.display = 'none';
+        UI.dialogueBox.classList.remove('hidden');
+        if (currentStage === 1) {
+            UI.dialogueSpeaker.innerText = "Mang Berting"; UI.dialogueText.innerText = '"Quickly, Juan! The guards are everywhere! Scale the walls to lose them!"'; UI.nextStageBtn.innerText = "Ascend to Stage 2";
+        } else if (currentStage === 2) {
+            UI.dialogueSpeaker.innerText = "Mang Berting"; UI.dialogueText.innerText = '"The wall ends here! You must descend into the woods!"'; UI.nextStageBtn.innerText = "Descend to Stage 3";
+        } else {
+            UI.dialogueSpeaker.innerText = "Carriage Driver"; UI.dialogueText.innerText = `"You made it! We ride for the safety of the outer villages!\n\nTOTAL SCORE: ${score} PESETAS"`; UI.nextStageBtn.innerText = "Replay Escape";
+        }
+    }
+
+    // ─── UI UPDATE ───────────────────────────────────────────────────────────
+    function updateUI() {
+        UI.staminaFill.style.width = `${player.stamina}%`;
+        let mins = Math.floor(timeLeft / 60); let secs = Math.floor(timeLeft % 60);
+        UI.timerDisplay.innerText = `Time: ${mins.toString().padStart(2,'0')}:${secs.toString().padStart(2,'0')}`;
+    }
+
+    // ─── UPDATE ──────────────────────────────────────────────────────────────
+    let lastDt = 16;
+    function update(dt) {
+        if (gameState !== 'PLAYING') return;
+        lastDt = dt;
+        absoluteTime += dt; if (screenShakeTimer > 0) screenShakeTimer -= dt;
+        if (!isCinematic && (currentStage !== 3 || player.grounded || player.x !== canvas.width * 0.25)) {
+            timeLeft -= dt / 1000; if (timeLeft <= 0) timeLeft = 0;
+        }
+        updateUI();
+        player.update(dt); guard.update(dt, player.x);
+        particlesPool.forEach(p => p.update(dt)); blockersPool.forEach(b => b.update(dt));
+        obstaclesPool.forEach(obs => { if (obs.active && obs.x + obs.width < cameraX - 500) obs.active = false; });
+        collectiblesPool.forEach(c => { if (c.active && c.x < cameraX - 500) c.active = false; });
+        blockersPool.forEach(b => { if (b.active && b.x < cameraX - 500) b.active = false; });
+
+        if (!isCinematic) {
+            // Collectibles
+            collectiblesPool.forEach(c => {
+                if (c.active && player.x < c.x + 20 && player.x + player.width > c.x - 20 && player.y < c.y + 20 && player.y + player.height > c.y - 20) {
+                    if (c.type === 'powerup') {
+                        c.active = false; player.invincibleTimer = 5000; player.powerupCooldown = 8000; score += 100; spawnParticles(c.x, c.y, '#3498db', 20, 'magic');
+                    } else {
+                        c.active = false;
+                        if (c.type === 'coin')  { score += 50;  spawnParticles(c.x, c.y, '#b7950b', 5,  'magic'); }
+                        else if (c.type === 'lore') { score += 500; spawnParticles(c.x, c.y, '#7f8c8d', 20, 'magic'); showFloatingText("✦ DOCUMENT FOUND ✦"); }
+                    }
+                    UI.scoreDisplay.innerText = `Pesetas: ${score}`;
+                }
+            });
+
+            let previousY = player.y - player.vy * dt;
+
+            // Blockers
+            blockersPool.forEach(b => {
+                if (!b.active) return;
+                if (player.x + player.width > b.x && player.x < b.x + b.width && player.y + player.height > b.y && player.y < b.y + b.height) {
+                    if (player.vy > 0 && previousY + player.height <= b.y + 25) {
+                        b.active = false; player.vy = CONFIG.playerJumpPower * 0.9; player.doubleJumped = false;
+                        score += 200; UI.scoreDisplay.innerText = `Pesetas: ${score}`;
+                        spawnParticles(b.x + b.width/2, b.y, '#444', 15, 'magic'); showFloatingText("STOMPED!");
+                    } else if (player.invincibleTimer <= 0) {
+                        b.active = false; screenShakeTimer = 200; spawnParticles(b.x + b.width/2, b.y + b.height/2, '#c0392b', 20, 'wood');
+                        player.stumbleTimer = 600; player.vx = -0.3;
+                    } else {
+                        b.active = false; screenShakeTimer = 100; spawnParticles(b.x + b.width/2, b.y + b.height/2, '#c0392b', 20, 'wood');
+                    }
+                }
+            });
+
+            // Obstacles
+            obstaclesPool.forEach(obs => {
+                if (!obs.active) return;
+                if (player.x + player.width > obs.x && player.x < obs.x + obs.width && player.y + player.height > obs.y && player.y < obs.y + obs.height) {
+                    if (obs.type === 'platform') {
+                        if (player.vy >= 0 && previousY + player.height <= obs.y + 15) {
+                            player.y = obs.y - player.height; player.vy = 0; player.grounded = true; player.doubleJumped = false;
+                        }
+                    } else {
+                        if (previousY + player.height <= obs.y + 15 && player.vy >= 0) {
+                            if (obs.type === 'spikes') {
+                                obs.active = false; screenShakeTimer = 200; spawnParticles(player.x + player.width/2, player.y + player.height, '#222', 20, 'wood');
+                                player.stumbleTimer = 600; player.vy = -0.4; player.vx = -0.3;
+                            } else {
+                                player.y = obs.y - player.height; player.vy = 0; player.grounded = true; player.doubleJumped = false;
+                            }
+                        } else if (player.invincibleTimer > 0) {
+                            obs.active = false; screenShakeTimer = 100; spawnParticles(obs.x + obs.width/2, obs.y + obs.height/2, '#4a235a', 20, 'wood');
+                        } else {
+                            obs.active = false; screenShakeTimer = 200; spawnParticles(obs.x + obs.width/2, obs.y + obs.height/2, '#4a235a', 20, 'wood');
+                            player.stumbleTimer = 500; player.vx = -0.3;
+                        }
+                    }
+                }
+            });
+
+            // Guard catch
+            let isStartingDrop = (currentStage === 3 && !player.grounded && player.x <= canvas.width * 0.25 + 10);
+            if (player.x <= guard.x + guard.width - 20 && !isStartingDrop) {
+                gameState = 'GAMEOVER';
+                if (timeLeft <= 0) { UI.gameOverTitle.innerText = "TIME EXPIRED"; UI.gameOverDesc.innerText = "The guards caught up."; }
+                else               { UI.gameOverTitle.innerText = "BUSTED";        UI.gameOverDesc.innerText = "The Guardia Civil seized you."; }
+                UI.gameOverScreen.classList.remove('hidden'); UI.mobileControls.classList.add('hidden'); UI.arcadeHud.style.display = 'none';
+            }
+        }
+
+        spawnEnvironment();
+        if (player.x > CONFIG.distanceToGoal - 250 && !isCinematic) isCinematic = true;
+        if (isCinematic) {
+            if (currentStage === 1 && player.y < -150) triggerWin();
+            if (currentStage === 2 && player.y > canvas.height - 50) triggerWin();
+            if (currentStage === 3 && stage3CinematicState === 3) triggerWin();
+        }
+    }
+
+    // ─── BACKGROUNDS ─────────────────────────────────────────────────────────
+    function drawBackground() {
+        if (currentStage === 1) {
+            let sky = ctx.createLinearGradient(0, 0, 0, canvas.height); sky.addColorStop(0, '#050505'); sky.addColorStop(1, '#1a1a24');
+            ctx.fillStyle = sky; ctx.fillRect(0, 0, canvas.width, canvas.height);
+            let parallaxX = cameraX * 0.3; let wallW = 400; let wallsNeeded = Math.ceil(canvas.width / wallW) + 2;
+            for (let i = -1; i < wallsNeeded; i++) {
+                let wallX = (i * wallW) - (parallaxX % wallW); let wallY = canvas.height - CONFIG.groundHeight - 200;
+                ctx.fillStyle = '#1c2833'; ctx.fillRect(wallX, wallY, wallW, 200);
+                ctx.strokeStyle = '#050505'; ctx.lineWidth = 3;
+                for (let row = 0; row < 6; row++) {
+                    let yOff = wallY + (row * 35); ctx.beginPath(); ctx.moveTo(wallX, yOff); ctx.lineTo(wallX + wallW, yOff); ctx.stroke();
+                    for (let col = 0; col < 6; col++) { let xOff = wallX + (col * 80) + (row % 2 === 0 ? 0 : 40); ctx.beginPath(); ctx.moveTo(xOff, yOff); ctx.lineTo(xOff, yOff+35); ctx.stroke(); }
+                }
+                ctx.save(); ctx.translate(wallX + wallW/2, wallY + 50);
+                let lightGrad = ctx.createRadialGradient(0, 0, 5, 0, 0, 150);
+                lightGrad.addColorStop(0, 'rgba(212, 175, 55, 0.3)'); lightGrad.addColorStop(1, 'rgba(0,0,0,0)');
+                ctx.fillStyle = lightGrad; ctx.fillRect(-150, -50, 300, 200); ctx.restore();
+            }
+            ctx.fillStyle = '#17202a'; ctx.fillRect(0, canvas.height - CONFIG.groundHeight, canvas.width, CONFIG.groundHeight);
+            ctx.fillStyle = '#111';
+            for (let i = -canvas.width; i < canvas.width * 2; i += 80) { let stoneX = i - (cameraX % 80); ctx.beginPath(); ctx.roundRect(stoneX, canvas.height - CONFIG.groundHeight + 15, 60, 20, 8); ctx.fill(); }
+        } else if (currentStage === 2) {
+            let sky = ctx.createLinearGradient(0, 0, 0, canvas.height); sky.addColorStop(0, '#0f2027'); sky.addColorStop(0.5, '#203a43'); sky.addColorStop(1, '#2c5364');
+            ctx.fillStyle = sky; ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = '#f1c40f'; ctx.shadowBlur = 40; ctx.shadowColor = "#f1c40f";
+            ctx.beginPath(); ctx.arc(canvas.width * 0.8, canvas.height * 0.2, 60, 0, Math.PI*2); ctx.fill(); ctx.shadowBlur = 0;
+            ctx.fillStyle = '#11151c'; let cityParallax = cameraX * 0.1;
+            for (let i = 0; i < 20; i++) { let bX = (i * 300) - (cityParallax % 300); ctx.fillRect(bX, canvas.height - CONFIG.groundHeight - 200 - (Math.random()*100), 120, 350); }
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.05)';
+            let fogParallax = cameraX * 0.15;
+            for (let i = 0; i < 10; i++) { let fX = (i * 400) - (fogParallax % 400) - (absoluteTime * 0.05 % 400); ctx.beginPath(); ctx.ellipse(fX, canvas.height - CONFIG.groundHeight - 50, 300, 80, 0, 0, Math.PI*2); ctx.fill(); }
+            let wallEndX = Math.max(0, CONFIG.distanceToGoal - cameraX + 200); if (wallEndX > canvas.width) wallEndX = canvas.width;
+            if (wallEndX > 0) {
+                ctx.fillStyle = '#212f3d'; ctx.fillRect(0, canvas.height - CONFIG.groundHeight, wallEndX, CONFIG.groundHeight);
+                ctx.fillStyle = '#17202a';
+                for (let i = -canvas.width; i < canvas.width * 2; i += 120) {
+                    let brickX = i - (cameraX % 120); if (brickX > wallEndX) continue;
+                    ctx.fillRect(brickX, canvas.height - CONFIG.groundHeight, 115, 30); ctx.fillRect(brickX - 60, canvas.height - CONFIG.groundHeight + 35, 115, 30); ctx.fillRect(brickX, canvas.height - CONFIG.groundHeight + 70, 115, 30);
+                }
+            }
+        } else if (currentStage === 3) {
+            let sky = ctx.createLinearGradient(0, 0, 0, canvas.height); sky.addColorStop(0, '#0d1117'); sky.addColorStop(1, '#1f2e2e');
+            ctx.fillStyle = sky; ctx.fillRect(0, 0, canvas.width, canvas.height);
+            if (Math.random() > 0.985) { ctx.fillStyle = 'rgba(212, 175, 55, 0.1)'; ctx.fillRect(0, 0, canvas.width, canvas.height); }
+            ctx.fillStyle = '#050505'; let treeParallax = cameraX * 0.4;
+            for (let i = 0; i < 30; i++) { let bX = (i * 150) - (treeParallax % 150); ctx.fillRect(bX, 0, 40 + Math.random()*30, canvas.height - CONFIG.groundHeight); }
+            ctx.fillStyle = '#1c2833'; ctx.fillRect(0, canvas.height - CONFIG.groundHeight, canvas.width, CONFIG.groundHeight);
+            ctx.fillStyle = '#111';
+            for (let i = -canvas.width; i < canvas.width * 2; i += 100) { let mudX = i - (cameraX % 100); ctx.beginPath(); ctx.ellipse(mudX, canvas.height - CONFIG.groundHeight + 30, 40, 15, 0, 0, Math.PI*2); ctx.fill(); }
+            ctx.strokeStyle = 'rgba(155, 89, 182, 0.3)'; ctx.lineWidth = 1; ctx.beginPath();
+            for (let i = 0; i < 100; i++) { let rx = Math.random() * canvas.width; let ry = (Math.random() * canvas.height + (absoluteTime * 1.5)) % canvas.height; ctx.moveTo(rx, ry); ctx.lineTo(rx - 5, ry + 20); }
+            ctx.stroke();
+        }
+    }
+
+    function drawStage1Goal(x, y) {
+        ctx.save(); ctx.translate(x, y);
+        ctx.fillStyle = '#17202a'; ctx.fillRect(100, -canvas.height, 500, canvas.height);
+        ctx.strokeStyle = '#050505'; ctx.lineWidth = 5; ctx.fillStyle = '#222';
+        for (let i = 0; i < 15; i++) { ctx.fillRect(50 + (i*40), -(i*40), 60, 20); ctx.strokeRect(50 + (i*40), -(i*40), 60, 20); }
+        ctx.restore();
+    }
+    function drawStage3Goal(x, y) {
+        ctx.save(); ctx.translate(x, y); drawKalesa(200 + kalesaXOffset, -140); ctx.restore();
+    }
+    function drawKalesa(x, y) {
+        ctx.save(); ctx.translate(x, y); ctx.scale(0.85, 0.85);
+        ctx.fillStyle = '#5d4037'; ctx.beginPath(); ctx.roundRect(200, 80, 110, 50, 15); ctx.fill();
+        ctx.beginPath(); ctx.roundRect(280, 20, 30, 70, 10); ctx.fill(); ctx.beginPath(); ctx.roundRect(300, 20, 45, 20, 8); ctx.fill();
+        ctx.fillRect(220, 130, 12, 70); ctx.fillRect(290, 130, 12, 70);
+        ctx.fillStyle = '#4a235a'; ctx.beginPath(); ctx.roundRect(0, 15, 170, 150, 15); ctx.fill();
+        ctx.fillStyle = '#b7950b'; ctx.fillRect(15, 30, 60, 45);
+        ctx.fillStyle = '#222'; ctx.beginPath(); ctx.roundRect(-15, 0, 200, 20, 8); ctx.fill();
+        ctx.strokeStyle = '#d4af37'; ctx.lineWidth = 8;
+        ctx.beginPath(); ctx.arc(40,  160, 50, 0, Math.PI*2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(140, 160, 50, 0, Math.PI*2); ctx.stroke();
+        ctx.fillStyle = '#5d4037';
+        for (let i = 0; i < 4; i++) {
+            ctx.save(); ctx.translate(40,  160); ctx.rotate(i*Math.PI/4); ctx.fillRect(-35, -4, 70, 8); ctx.restore();
+            ctx.save(); ctx.translate(140, 160); ctx.rotate(i*Math.PI/4); ctx.fillRect(-35, -4, 70, 8); ctx.restore();
+        }
+        ctx.restore();
+    }
+
+    // ─── DRAW ────────────────────────────────────────────────────────────────
+    function draw(dt) {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.save();
+        if (screenShakeTimer > 0 && gameState === 'PLAYING') {
+            let intensity = (screenShakeTimer / 250) * 5;
+            ctx.translate((Math.random()-0.5)*intensity, (Math.random()-0.5)*intensity);
+        }
+        drawBackground();
+        if (cameraX > CONFIG.distanceToGoal - canvas.width * 1.5) {
+            let drawGoalX = CONFIG.distanceToGoal - cameraX; let drawGoalY = canvas.height - CONFIG.groundHeight;
+            if (currentStage === 1) drawStage1Goal(drawGoalX, drawGoalY);
+            if (currentStage === 3) drawStage3Goal(drawGoalX, drawGoalY);
+        }
+        obstaclesPool.forEach(obs => obs.draw(ctx));
+        collectiblesPool.forEach(c => c.draw(ctx));
+        blockersPool.forEach(b => b.draw(ctx));
+        particlesPool.forEach(p => p.draw(ctx));
+        guard.draw(ctx);
+        player.draw(ctx, dt);   // ← pass dt so animation frame can advance
+
+        // Stumble vignette
+        if (player.stumbleTimer > 0 && gameState === 'PLAYING') {
+            ctx.fillStyle = `rgba(155, 89, 182, ${player.stumbleTimer / 500 * 0.3})`;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
+        ctx.restore();
+    }
+
+    // ─── LOOP ────────────────────────────────────────────────────────────────
+    function loop(currentTime) {
+        if (gameState !== 'PLAYING') return;
+        let dt = currentTime - lastTime; lastTime = currentTime;
+        if (dt > 50) dt = 50;
+        update(dt); draw(dt);
+        requestAnimationFrame(loop);
+    }
+
+    // ─── STORY ───────────────────────────────────────────────────────────────
+    function continueStory() {
+    if (currentStage === 1) {
+        currentStage = 2;
+        UI.stageTitle.innerText = "STAGE 2 — THE PARAPETS";
+        UI.screenTitle.innerText = "The Parapets";
+        UI.dialogueBox.classList.add('hidden');
+        UI.startScreen.classList.remove('hidden');
+    } else if (currentStage === 2) {
+        currentStage = 3;
+        UI.stageTitle.innerText = "STAGE 3 — THE WOODS";
+        UI.screenTitle.innerText = "The Woods";
+        UI.dialogueBox.classList.add('hidden');
+        UI.startScreen.classList.remove('hidden');
+    } else if (currentStage === 3) {
+        window.location.href = "Stage 2.html";
+    }
+}
+
+    // ─── ROUNDRECT POLYFILL ──────────────────────────────────────────────────
+    if (!CanvasRenderingContext2D.prototype.roundRect) {
+        CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
+            if (w < 2*r) r = w/2; if (h < 2*r) r = h/2;
+            this.beginPath(); this.moveTo(x+r, y); this.arcTo(x+w, y, x+w, y+h, r);
+            this.arcTo(x+w, y+h, x, y+h, r); this.arcTo(x, y+h, x, y, r); this.arcTo(x, y, x+r, y, r); this.closePath(); return this;
+        };
+    }
+
+    // Initial background render
+    showStageIntro();
+</script>
+</body>
+</html>

@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Intramuros Chronicles</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  min-height: 100vh;
+  overflow: hidden;
+  font-family: 'Palatino Linotype', Palatino, serif;
+}
+
+.screen {
+  width: 100vw;
+  height: 100vh;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+/* ── Background ── */
+.bg-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+.bg-layer img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.85;
+  display: block;
+}
+
+/* ── Main layout ── */
+.content {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;         /* pin cards to bottom */
+  justify-content: space-between;
+  padding-bottom: 0;
+}
+
+/* ── Title at top-center ── */
+.title-wrap {
+  position: absolute;
+  top: -100px;          /* lower from top */
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  display: flex;
+  justify-content: center;
+}
+.title-wrap img {
+  width: 960px;       /* much larger — game-title scale */
+  max-width: 55vw;
+}
+
+/* ══════════════════════════════
+   CHARACTER CARD
+   The stone frame is the card root.
+   The character image sits INSIDE the
+   designated portrait window on the stone.
+   ══════════════════════════════ */
+.char-card {
+  /* Make the card as wide as the stone image naturally needs */
+  position: relative;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: transform 0.2s ease;
+  user-select: none;
+  /* width is set per-card below */
+}
+
+.char-card:hover { transform: translateY(-6px); }
+.char-card.selected-boy  { transform: translateY(-8px); }
+.char-card.selected-girl { transform: translateY(-8px); }
+
+/* The stone frame image — fills the card */
+.stone-img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/*
+  Portrait window — an absolutely-positioned
+  box that sits on top of the stone frame exactly
+  where the carved square recess is.
+  Tweak top/left/width/height percentages to align
+  with YOUR actual stone images.
+*/
+.portrait-window {
+  position: absolute;
+  /* These values position the window over the carved square.
+     Adjust to match your Male.png / Female.png stone art. */
+  top: 6%;           /* from top of card */
+  left: 50%;
+  transform: translateX(-50%);
+  width: 68%;        /* relative to card width */
+  aspect-ratio: 3/4; /* portrait shape */
+  overflow: hidden;
+  border-radius: 4px;
+}
+
+.portrait-window img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+  display: block;
+}
+
+/* Name + badge pinned to bottom of card */
+.char-footer {
+  position: absolute;
+  bottom: 6%;
+  left: 0; right: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  z-index: 2;
+}
+
+.char-name {
+  font-size: 17px;
+  font-weight: 700;
+  color: #f5e9c8;
+  letter-spacing: 0.1em;
+  text-shadow: 0 1px 6px rgba(0,0,0,0.95), 0 0 10px rgba(0,0,0,0.8);
+}
+
+.char-badge {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 16px;
+  border-radius: 20px;
+  letter-spacing: 0.05em;
+  background: rgba(0,0,0,0.45);
+  color: rgba(255,255,255,0.85);
+  border: 1px solid rgba(255,255,255,0.3);
+  transition: background 0.2s, color 0.2s, border-color 0.2s;
+  text-shadow: 0 1px 3px rgba(0,0,0,0.7);
+}
+
+.selected-boy  .char-badge { background: rgba(59,139,212,0.35); color: #85B7EB; border-color: #378ADD; }
+.selected-girl .char-badge { background: rgba(212,83,126,0.35); color: #ED93B1; border-color: #D4537E; }
+
+/* ── Center panel ── */
+.center-panel {
+  position: absolute;
+  left: 50%;
+  top: 68%;            /* slightly below true center — aligns with card mid-section */
+  transform: translate(-50%, -50%);
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+#confirmBtn {
+  width: 420px;
+  max-width: 34vw;
+  cursor: pointer;
+  opacity: 0.45;
+  filter: brightness(1.2);
+  transition: opacity 0.2s, filter 0.2s, transform 0.15s;
+  display: block;
+}
+#confirmBtn.active {
+  opacity: 1;
+  filter: brightness(1.5);
+}
+#confirmBtn.active:hover {
+  transform: scale(1.04);
+}
+
+.notice {
+  font-size: 13px;
+  font-weight: 600;
+  color: #fff;
+  text-align: center;
+  letter-spacing: 0.06em;
+  text-shadow: 0 1px 6px rgba(0,0,0,0.9), 0 0 12px rgba(0,0,0,0.8);
+}
+
+.nav-links {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.nav-links span {
+  color: #f5e9c8;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  cursor: pointer;
+  opacity: 0.92;
+  text-shadow: 0 1px 6px rgba(0,0,0,0.95), 0 0 18px rgba(0,0,0,0.9);
+  transition: opacity 0.15s, text-shadow 0.15s;
+}
+.nav-links span:hover {
+  opacity: 1;
+  text-shadow: 0 0 12px rgba(255,220,120,0.7), 0 1px 6px rgba(0,0,0,0.95);
+}
+
+/* ── Card sizing — left card (Juan) ── */
+#cardBoy {
+  width: 42vw;
+  max-width: 540px;
+  min-width: 260px;
+  align-self: flex-end;
+  margin-bottom: 4vh; 
+  margin-top: auto;  /* pull card up from bottom edge */
+}
+
+/* ── Card sizing — right card (Maria) ── */
+#cardGirl {
+  width: 42vw;
+  max-width: 540px;
+  min-width: 260px;
+  align-self: flex-end;
+  margin-bottom: 4vh;
+  margin-top: auto;
+}
+</style>
+</head>
+<body>
+<div class="screen">
+
+  <!-- Background -->
+  <div class="bg-layer">
+    <img src="Intra.png" alt=""/>
+  </div>
+
+  <!-- Title -->
+  <div class="title-wrap">
+    <img src="Title.png" alt="Intramuros Chronicles"/>
+  </div>
+
+  <!-- Main layout: card left | center panel | card right -->
+  <div class="content">
+
+    <!-- ═══ BOY CARD ═══ -->
+    <div class="char-card" id="cardBoy" onclick="selectChar('Juan')">
+      <!-- Stone frame -->
+      <img class="stone-img" src="Male.png" alt=""/>
+
+      <!-- Portrait window — character sits INSIDE the stone square -->
+      <div class="portrait-window">
+        <img src="Juan.png" alt="Juan"/>
+      </div>
+
+      <div class="char-footer">
+        <div class="char-name">Juan</div>
+        <div class="char-badge" id="boyBadge">Select</div>
+      </div>
+    </div>
+
+    <!-- ═══ GIRL CARD ═══ -->
+    <div class="char-card" id="cardGirl" onclick="selectChar('Maria')">
+      <!-- Stone frame -->
+      <img class="stone-img" src="Female.png" alt=""/>
+
+      <!-- Portrait window -->
+      <div class="portrait-window">
+        <img src="Maria.png" alt="Maria"/>
+      </div>
+
+      <div class="char-footer">
+        <div class="char-name">Maria</div>
+        <div class="char-badge" id="girlBadge">Select</div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+
+  <!-- ═══ CENTER PANEL (absolutely centered) ═══ -->
+  <div class="center-panel">
+    <img src="Start.png" id="confirmBtn" onclick="confirmSelection()" alt="Start journey"/>
+    <div class="notice" id="statusNotice">Click a character to select</div>
+    <div class="nav-links">
+      <span onclick="openSettings()">Settings</span>
+      <span onclick="openStages()">Stages</span>
+      <span onclick="openReport()">Report</span>
+    </div>
+  </div>
+
+</div><!-- /screen -->
+
+<script>
+let selected = null;
+
+function selectChar(character) {
+  selected = character;
+
+  const cardBoy   = document.getElementById('cardBoy');
+  const cardGirl  = document.getElementById('cardGirl');
+  const btn       = document.getElementById('confirmBtn');
+  const notice    = document.getElementById('statusNotice');
+  const boyBadge  = document.getElementById('boyBadge');
+  const girlBadge = document.getElementById('girlBadge');
+
+  cardBoy.className  = 'char-card';
+  cardGirl.className = 'char-card';
+  boyBadge.textContent  = 'Select';
+  girlBadge.textContent = 'Select';
+  btn.classList.remove('active');
+
+  if (character === 'Juan') {
+    cardBoy.classList.add('selected-boy');
+    boyBadge.textContent = 'Selected ✓';
+    notice.textContent   = 'Juan selected — ready to start';
+  } else if (character === 'Maria') {
+    cardGirl.classList.add('selected-girl');
+    girlBadge.textContent = 'Selected ✓';
+    notice.textContent    = 'Maria selected — ready to start';
+  }
+
+  btn.classList.add('active');
+}
+
+function confirmSelection() {
+  if (!selected) return;
+  localStorage.setItem('selectedCharacter', selected);
+  window.location.href = 'Opening Scene.html';
+}
+
+function openSettings() { window.location.href = 'settings.html'; }
+function openStages()   { window.location.href = 'stages.html';   }
+function openReport()   { window.location.href = 'report.html';   }
+</script>
+</body>
+</html>

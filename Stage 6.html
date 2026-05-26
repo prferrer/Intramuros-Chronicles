@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Intramuros Chronicles</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&family=IM+Fell+English:ital@0;1&display=swap');
+
+*{margin:0;padding:0;box-sizing:border-box;}
+
+body{
+  background:#111008;
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  min-height:100vh;
+  font-family:'Cinzel',serif;
+  user-select:none;
+}
+
+/* ── HEADER matches reference exactly ── */
+#game-header {
+  text-align: center;
+  margin-bottom: 10px;
+  letter-spacing: 3px;
+}
+
+.super-title {
+  font-size: 14px;
+  color: #7a6522;
+  margin-bottom: 6px;
+}
+
+.super-title::before,
+.super-title::after {
+  content: ' ✦ ';
+  color: #7a6522;
+}
+
+#stage-title-display {
+  font-size: 22px;
+  text-transform: uppercase;
+  color: #d4af37;
+  letter-spacing: 2px;
+}
+
+.stage-intro {
+  position: absolute;
+  inset: 0;
+  z-index: 90;
+  background:
+    linear-gradient(to bottom, rgba(5,5,5,0.55), rgba(0,0,0,0.82)),
+    rgba(0,0,0,0.45);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  opacity: 1;
+  transition: opacity 0.9s ease;
+}
+
+.stage-intro.hidden {
+  display: none !important;
+}
+
+.stage-intro-content {
+  text-align: center;
+  color: #f5ecd9;
+  font-family: Georgia, "Times New Roman", serif;
+  transform: translateY(18px) scale(0.98);
+  opacity: 0;
+  animation: introFadeUp 1.1s ease forwards;
+  text-shadow: 0 2px 10px rgba(0,0,0,0.55);
+  padding: 20px 30px;
+  max-width: 800px;
+}
+
+@keyframes introFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+#stageIntroGameTitle {
+  font-size: 18px;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  color: #b89b5e;
+  margin-bottom: 14px;
+  opacity: 0.95;
+}
+
+#stageIntroTitle {
+  font-size: 56px;
+  line-height: 1.1;
+  margin: 0;
+  color: #f8f1df;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+}
+
+.stage-intro-divider {
+  width: 240px;
+  height: 2px;
+  background: linear-gradient(to right, transparent, #d4af37, transparent);
+  margin: 22px auto 20px;
+  opacity: 0.95;
+}
+
+#stageIntroObjective {
+  font-size: 18px;
+  line-height: 1.6;
+  color: #d7c7a3;
+  margin-top: 0;
+}
+
+.stage-intro-skip {
+  margin-top: 22px;
+  font-size: 13px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: #9f8d69;
+  opacity: 0.85;
+}
+
+@media (max-width: 768px) {
+  #stageIntroTitle {
+    font-size: 34px;
+  }
+
+  #stageIntroGameTitle {
+    font-size: 14px;
+    letter-spacing: 3px;
+  }
+
+  #stageIntroObjective {
+    font-size: 15px;
+  }
+}
+
+/* ── GAME FRAME ── */
+#gf{
+  position:relative;
+  width:800px;height:580px;
+  border:2px solid #8a6a20;
+  outline:1px solid #3a2a08;
+  overflow:hidden;
+  cursor:pointer;
+  background:#1a1208;
+}
+
+/* ── ROOM CANVAS fills top portion ── */
+#rc{display:block;image-rendering:pixelated;image-rendering:crisp-edges;}
+
+/* ── PORTRAIT LAYER ── */
+#pl{
+  position:absolute;
+  top:60px;
+  left:0;
+  right:0;
+  bottom:190px;
+  display:none;
+  justify-content:space-between;
+  align-items:flex-end;
+  padding:0 26px;
+  z-index:10;
+  pointer-events:none;
+}
+#pl.show{display:flex;}
+
+.pslot{
+  display:flex;flex-direction:column;align-items:center;
+  transition:filter 0.3s,transform 0.3s;
+}
+.pslot.dim   {filter:brightness(0.38) saturate(0.3);transform:scale(0.95) translateY(8px);}
+.pslot.active{filter:brightness(1.06);transform:scale(1.02) translateY(0);}
+
+/* Portrait placeholder — replace with <img width="150" height="200"> */
+.pph{
+  width:170px;
+  height:230px;
+  background:rgba(0,0,0,0.35);
+  border:2px dashed rgba(201,168,76,0.55);
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:10px;
+}
+.pph-ico{width:44px;height:44px;border:2px dashed rgba(201,168,76,0.5);border-radius:50%;}
+.pph-bod{width:56px;height:36px;border:2px dashed rgba(201,168,76,0.4);border-radius:3px 3px 0 0;}
+.pph-lbl{
+  font-family:'Cinzel',serif;font-size:0.42rem;
+  color:rgba(201,168,76,0.7);letter-spacing:0.1em;
+  text-align:center;line-height:1.5;
+}
+
+/* ── DIALOGUE BOX — matches reference style ── */
+/* ── DIALOGUE BOX — same beige overlay style as previous stages ── */
+#db{
+  position:absolute;
+  left:22px;
+  right:22px;
+  bottom:22px;
+  min-height:150px;
+  background:#e8d7b5;
+  border:4px solid #4a2d14;
+  box-shadow:0 0 0 2px #b58a52 inset;
+  z-index:30;
+  display:none;
+  padding:18px 20px 14px;
+}
+#db.show{display:block;}
+
+#spk{
+  display:block;
+  padding:0;
+  border-bottom:none;
+  margin-bottom:10px;
+}
+
+.dia{
+  display:none;
+}
+
+#sn{
+  display:inline-block;
+  background:#4a2d14;
+  color:#fff2d0;
+  padding:8px 18px;
+  font-family:'Courier New', monospace;
+  font-size:24px;
+  font-weight:bold;
+  letter-spacing:0;
+}
+
+#dt{
+  font-family:'Courier New', monospace;
+  font-size:22px;
+  color:#3a2917;
+  line-height:1.45;
+  font-weight:600;
+  padding:0;
+  min-height:3.2em;
+}
+
+#ch{
+  position:static;
+  margin-top:10px;
+  font-family:'Courier New', monospace;
+  font-size:12px;
+  color:#7a5a34;
+  letter-spacing:1px;
+  animation:none;
+}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0.1}}
+
+/* ── OVERLAYS ── */
+#fl{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:60;}
+#fd{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;z-index:50;transition:opacity 1.4s;}
+
+/* ── ENDING SCREEN ── */
+#es{
+  position:absolute;inset:0;z-index:70;
+  background:#111008;
+  display:none;flex-direction:column;
+  align-items:center;justify-content:center;
+  gap:0;
+}
+#es.show{display:flex;}
+
+#es-bg{position:absolute;inset:0;image-rendering:pixelated;image-rendering:crisp-edges;}
+
+.es-inner{
+  position:relative;z-index:2;
+  display:flex;flex-direction:column;
+  align-items:center;text-align:center;
+  gap:18px;
+  padding:20px 40px;
+}
+
+#es-tag{
+  font-family:'Cinzel',serif;
+  font-size:0.65rem;font-weight:400;
+  color:#c9a84c;letter-spacing:0.4em;
+  opacity:0;transition:opacity 1.2s 0.3s;
+}
+#es-tag.show{opacity:1;}
+
+#es-bk{
+  opacity:0;transition:opacity 1.2s 0.9s;
+}
+#es-bk.show{opacity:1;}
+
+#es-txt{
+  font-family:'IM Fell English',serif;
+  font-size:1rem;font-style:italic;
+  color:#e8dcc8;line-height:1.8;
+  max-width:440px;
+  opacity:0;transition:opacity 1.4s 1.8s;
+}
+#es-txt.show{opacity:1;}
+
+#es-ft{
+  font-family:'Cinzel',serif;
+  font-size:0.5rem;letter-spacing:0.3em;
+  color:#4a3a10;
+  margin-top:8px;
+  opacity:0;transition:opacity 1.2s 3.4s;
+}
+#es-ft.show{opacity:1;}
+</style>
+</head>
+<body>
+  
+<div id="game-header">
+  <div class="super-title">INTRAMUROS CHRONICLES</div>
+  <div id="stage-title-display">STAGE 6 — ANCESTOR'S MEETING ROOM</div>
+</div>
+
+<div id="gf">
+
+  <canvas id="rc" width="800" height="420"></canvas>
+
+  <div id="stageIntro" class="stage-intro">
+    <div class="stage-intro-content">
+      <h2 id="stageIntroGameTitle">Intramuros Chronicles</h2>
+      <h1 id="stageIntroTitle">Stage 6 – Ancestor's Meeting Room</h1>
+      <div class="stage-intro-divider"></div>
+      <p id="stageIntroObjective">Objective: Listen carefully and uncover the final truth of Intramuros</p>
+      <p class="stage-intro-skip">Press any key or click to continue</p>
+    </div>
+  </div>
+
+  <!-- PORTRAIT PLACEHOLDERS — replace .pph with <img width="150" height="200"> -->
+<div id="pl">
+  <div class="pslot dim" id="sp">
+    <img id="player-portrait" src="Juan.png" alt="Player" style="width:170px;height:230px;image-rendering:pixelated;display:block;">
+  </div>
+  <div class="pslot dim" id="sa">
+    <img src="Ancestor.png" alt="Ancestor" style="width:170px;height:230px;image-rendering:pixelated;display:block;">
+  </div>
+</div>
+
+  <!-- DIALOGUE BOX -->
+  <div id="db">
+    <div id="spk"><div class="dia"></div><div id="sn">NARRATOR</div></div>
+    <div id="dt"></div>
+    <div id="ch">Press E or click to continue</div>
+  </div>
+
+  <div id="fl"></div>
+  <div id="fd"></div>
+
+  <!-- ENDING SCREEN -->
+  <div id="es">
+    <canvas id="es-bg" width="800" height="580"></canvas>
+    <div class="es-inner">
+      <div id="es-tag">✦ EPILOGUE ✦</div>
+      <div id="es-bk">
+        <canvas id="bkc" width="100" height="100"
+          style="image-rendering:pixelated;image-rendering:crisp-edges;
+                 width:100px;height:100px;display:block;margin:auto;"></canvas>
+      </div>
+      <div id="es-txt">
+        Juan woke up in his room.<br>
+        Sunlight cut through the curtains.<br><br>
+        In his hands — an old, worn book.<br>
+        <em>"History of Intramuros."</em><br><br>
+        He ran his fingers over the faded cover.<br>
+        It was real. All of it had been real.<br><br>
+        He stuffed it into his bag,<br>
+        determined to share every word of it.
+      </div>
+      <div id="es-ft">✦ END OF CHAPTER — INTRAMUROS CHRONICLES ✦</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ════════════════════════════════════════
+//  PIXEL SIZES — matching reference style
+//  Reference uses ~24px tiles, flat colors
+// ════════════════════════════════════════
+const T = 24; // tile size
+
+// ── Flat color palette matching reference screenshots ──
+const COL = {
+  wall:   '#d4c89a',  // warm cream wall
+  wall2:  '#c8bc8e',  // darker wall strip
+  floor:  '#c8b87c',  // warm tan floor tile A
+  floorB: '#bcac72',  // floor tile B
+  woodDk: '#5a3c0e',  // dark wood (desk front, shelves)
+  woodMd: '#7a540e',  // mid wood (desk top)
+  woodLt: '#9a7020',  // light wood highlight
+  chairDk:'#3c2808',
+  chairMd:'#5a3c10',
+  cushion:'#8c1c1c',
+  skyLt:  '#b8dced',
+  skyDk:  '#8ecce8',
+  windowF:'#8a7850',  // window frame
+  bookBg: '#5a3c0e',
+};
+
+// ════════════════════════════════════════
+//  DRAW ROOM  (800 × 420)
+// ════════════════════════════════════════
+function drawRoom(cv) {
+  const ctx = cv.getContext('2d');
+  const W = cv.width, H = cv.height;
+
+  // ── FLOOR — flat checkerboard, same as reference ──
+  for (let r = 0; r < Math.ceil(H/T)+1; r++) {
+    for (let c = 0; c < Math.ceil(W/T)+1; c++) {
+      ctx.fillStyle = (r+c)%2===0 ? COL.floor : COL.floorB;
+      ctx.fillRect(c*T, r*T, T, T);
+    }
+  }
+
+  // ── BACK WALL — solid cream band at top ──
+  const wallH = 140;
+  ctx.fillStyle = COL.wall;
+  ctx.fillRect(0, 0, W, wallH);
+  // Lower wall strip
+  ctx.fillStyle = COL.wall2;
+  ctx.fillRect(0, 0, W, 54);
+  // Baseboard
+  ctx.fillStyle = '#b0a070';
+  ctx.fillRect(0, wallH-8, W, 8);
+  // Wainscot line
+  ctx.fillStyle = '#a89868';
+  ctx.fillRect(0, 50, W, 4);
+
+  // ── WINDOW helper ──
+  function window_(wx, wy, ww, wh) {
+    // Frame
+    ctx.fillStyle = COL.windowF;
+    ctx.fillRect(wx-6, wy-6, ww+12, wh+12);
+    // Sill
+    ctx.fillStyle = '#a09070';
+    ctx.fillRect(wx-8, wy+wh+4, ww+16, 6);
+    // Sky panes
+    const paneW = Math.floor(ww/2)-2, paneH = Math.floor(wh/2)-2;
+    const panes = [
+      [wx+1,wy+1],[wx+ww/2+1,wy+1],
+      [wx+1,wy+wh/2+1],[wx+ww/2+1,wy+wh/2+1]
+    ];
+    panes.forEach(([px,py],i)=>{
+      ctx.fillStyle = i<2 ? COL.skyLt : COL.skyDk;
+      ctx.fillRect(px, py, paneW, paneH);
+    });
+    // Cross dividers
+    ctx.fillStyle = COL.windowF;
+    ctx.fillRect(wx+ww/2-2, wy, 4, wh);
+    ctx.fillRect(wx, wy+wh/2-2, ww, 4);
+  }
+
+  window_(130, 8, 120, 110);
+  window_(550, 8, 120, 110);
+
+  // ── WALL FRAME — Map of Intramuros ──
+  const fx=312,fy=8,fw=176,fh=100;
+  ctx.fillStyle='#5a3c10'; ctx.fillRect(fx-6,fy-6,fw+12,fh+12);
+  ctx.fillStyle='#c8b880'; ctx.fillRect(fx,fy,fw,fh);
+  // Map lines inside
+  ctx.strokeStyle='#a09060'; ctx.lineWidth=1;
+  for(let i=0;i<6;i++){ctx.beginPath();ctx.moveTo(fx+10+i*26,fy+10);ctx.lineTo(fx+14+i*24,fy+fh-12);ctx.stroke();}
+  // Circle silhouette
+  ctx.fillStyle='#b8a870'; ctx.beginPath(); ctx.arc(fx+fw/2,fy+fh/2,22,0,Math.PI*2); ctx.fill();
+  ctx.strokeStyle='#907850'; ctx.lineWidth=1.5;
+  ctx.beginPath(); ctx.arc(fx+fw/2,fy+fh/2,22,0,Math.PI*2); ctx.stroke();
+  // Label
+  ctx.fillStyle='#3a2808';
+  ctx.font = '7px "Courier New"';
+  ctx.textAlign='center';
+  ctx.fillText('MAP OF INTRAMUROS', fx+fw/2, fy+fh-6);
+
+  // ── BOOKSHELF helper ──
+  const BKCOLS = [
+    ['#b83020','#7c1c10'],['#1e6ab0','#103c70'],['#1e8848','#0e5428'],
+    ['#7a2a8a','#4c1a58'],['#cc6010','#8c3c08'],['#2a3a4e','#182230'],
+    ['#9c2020','#6c1010'],['#0e8878','#084e44'],['#c05020','#803010'],
+    ['#5a6060','#3a4040'],['#184a8c','#0a2e58'],['#1a7a6a','#0e4e42'],
+    ['#d4a020','#9a6e10'],['#5c3060','#3a1c40'],['#2a6030','#184018'],
+  ];
+
+  function shelf(sx, sy, sw, sh, rows) {
+    // Back panel
+    ctx.fillStyle = COL.woodDk; ctx.fillRect(sx, sy, sw, sh);
+    ctx.fillStyle = '#6e4c18'; ctx.fillRect(sx+3, sy+3, sw-6, sh-6);
+    const rowH = Math.floor((sh-6)/rows);
+    for (let r=1;r<rows;r++){
+      ctx.fillStyle=COL.woodDk;
+      ctx.fillRect(sx+3, sy+3+r*rowH-3, sw-6, 5);
+    }
+    // Books per row
+    for (let r=0;r<rows;r++){
+      const by2 = sy+5+r*rowH;
+      let bx2 = sx+5;
+      const booksN = Math.floor((sw-10)/17);
+      for(let b=0;b<booksN;b++){
+        const [blt,bdk] = BKCOLS[(r*booksN+b) % BKCOLS.length];
+        const bw2 = 12+(b%3)*3;
+        if(bx2+bw2 > sx+sw-5) break;
+        ctx.fillStyle=blt; ctx.fillRect(bx2, by2, bw2, rowH-8);
+        ctx.fillStyle=bdk; ctx.fillRect(bx2, by2, 2, rowH-8);
+        ctx.fillStyle='rgba(255,255,255,0.1)'; ctx.fillRect(bx2+3, by2+3, bw2-5, 2);
+        bx2 += bw2+2;
+      }
+    }
+    // Side shadow
+    ctx.fillStyle='rgba(0,0,0,0.18)'; ctx.fillRect(sx+sw, sy, 6, sh);
+  }
+
+  shelf(8,  wallH-4, 72, 270, 5);   // left shelf
+  shelf(720, wallH-4, 72, 210, 4);  // right shelf
+
+  // ── DESK ──
+  const dx=220, dy=170, dw=360, dh=100;
+  // Shadow
+  ctx.fillStyle='rgba(0,0,0,0.2)'; ctx.fillRect(dx+6,dy+dh+2,dw,8);
+  // Top surface
+  ctx.fillStyle=COL.woodLt; ctx.fillRect(dx,dy,dw,14);
+  // Front face
+  ctx.fillStyle=COL.woodDk; ctx.fillRect(dx,dy+14,dw,dh-14);
+  // Side panels
+  ctx.fillStyle='#3e2606'; ctx.fillRect(dx,dy+14,16,dh-14); ctx.fillRect(dx+dw-16,dy+14,16,dh-14);
+  // Centre drawer
+  ctx.fillStyle='#6e4c10'; ctx.fillRect(dx+100,dy+30,160,38);
+  ctx.fillStyle='#3e2606'; ctx.fillRect(dx+100,dy+30,160,4); ctx.fillRect(dx+100,dy+30,4,38);
+  // Drawer handle
+  ctx.fillStyle='#c9a84c';
+  ctx.fillRect(dx+168,dy+43,24,6);
+  ctx.fillRect(dx+170,dy+41,2,10);
+  ctx.fillRect(dx+188,dy+41,2,10);
+
+  // ── DESK ITEMS ──
+  // Stacked papers
+  ctx.fillStyle='#ece6d4'; ctx.fillRect(dx+20,dy-14,64,10);
+  ctx.fillStyle='#ddd6c2'; ctx.fillRect(dx+18,dy-24,64,10);
+  ctx.fillStyle='#f0eada'; ctx.fillRect(dx+16,dy-34,64,10);
+  ctx.fillStyle='rgba(0,0,0,0.07)'; ctx.fillRect(dx+16,dy-34,64,1);
+  // Small red book
+  ctx.fillStyle='#8c2018'; ctx.fillRect(dx+110,dy-22,36,20);
+  ctx.fillStyle='#6c1410'; ctx.fillRect(dx+110,dy-22,5,20);
+  ctx.fillStyle='rgba(255,255,255,0.1)'; ctx.fillRect(dx+117,dy-18,24,2);
+  // Inkpot
+  ctx.fillStyle='#252525'; ctx.beginPath(); ctx.arc(dx+260,dy-14,10,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#1a5a7a'; ctx.beginPath(); ctx.arc(dx+260,dy-14,7,0,Math.PI); ctx.fill();
+  ctx.fillStyle='#353535'; ctx.fillRect(dx+256,dy-26,8,14);
+  // Candle
+  ctx.fillStyle='#ede5d5'; ctx.fillRect(dx+dw-42,dy-34,12,34);
+  ctx.fillStyle='#c9a84c'; ctx.fillRect(dx+dw-46,dy-2,20,6);
+  ctx.fillStyle='#181818'; ctx.fillRect(dx+dw-37,dy-40,3,8);
+  ctx.fillStyle='#ff9933'; ctx.beginPath(); ctx.ellipse(dx+dw-36,dy-44,4,6,0,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#ffee88'; ctx.beginPath(); ctx.ellipse(dx+dw-36,dy-47,2,3,0,0,Math.PI*2); ctx.fill();
+  // Candle glow
+  const cg=ctx.createRadialGradient(dx+dw-36,dy-44,2,dx+dw-36,dy-44,24);
+  cg.addColorStop(0,'rgba(255,165,60,0.32)'); cg.addColorStop(1,'rgba(255,100,0,0)');
+  ctx.fillStyle=cg; ctx.beginPath(); ctx.arc(dx+dw-36,dy-44,24,0,Math.PI*2); ctx.fill();
+
+  // ── CHAIRS ──
+  function chair(cx, cy, facingBack) {
+    if (facingBack) {
+      // Chair back (visible)
+      ctx.fillStyle = COL.chairDk; ctx.fillRect(cx, cy, 52, 40);
+      ctx.fillStyle = COL.chairMd; ctx.fillRect(cx+3, cy+3, 46, 34);
+      ctx.fillStyle = COL.cushion; ctx.fillRect(cx+5, cy+6, 42, 20);
+      // Seat
+      ctx.fillStyle = COL.chairDk; ctx.fillRect(cx, cy+40, 52, 34);
+      ctx.fillStyle = COL.chairMd; ctx.fillRect(cx+3, cy+43, 46, 28);
+      ctx.fillStyle = COL.cushion; ctx.fillRect(cx+5, cy+46, 42, 20);
+      // Legs
+      ctx.fillStyle = COL.chairDk;
+      ctx.fillRect(cx+4, cy+74, 10, 20);
+      ctx.fillRect(cx+38, cy+74, 10, 20);
+    } else {
+      // Facing camera (near side)
+      ctx.fillStyle = COL.chairDk; ctx.fillRect(cx, cy, 56, 44);
+      ctx.fillStyle = COL.chairMd; ctx.fillRect(cx+3, cy+3, 50, 38);
+      ctx.fillStyle = COL.cushion; ctx.fillRect(cx+5, cy+6, 46, 24);
+      // Legs
+      ctx.fillStyle = COL.chairDk;
+      ctx.fillRect(cx+4, cy+44, 10, 20);
+      ctx.fillRect(cx+42, cy+44, 10, 20);
+    }
+  }
+
+  // Two chairs behind desk
+  chair(dx+40, dy-88, true);
+  chair(dx+dw-92, dy-88, true);
+
+  // Front chair should sit LOWER and not overlap the desk face
+  chair(dx+dw/2-28, dy+dh+18, false);
+
+  // Ceiling ambient glow
+  const ag=ctx.createRadialGradient(W/2,0,20,W/2,0,260);
+  ag.addColorStop(0,'rgba(255,252,210,0.18)'); ag.addColorStop(1,'rgba(255,240,160,0)');
+  ctx.fillStyle=ag; ctx.fillRect(0,0,W,H);
+}
+
+// ════════════════════════════════════════
+//  ENDING BG — dark bedroom with window
+// ════════════════════════════════════════
+function drawEndBg(cv) {
+  const ctx=cv.getContext('2d'); const W=cv.width,H=cv.height;
+  // Dark checkered bg
+  for(let r=0;r<Math.ceil(H/T)+1;r++) for(let c=0;c<Math.ceil(W/T)+1;c++){
+    ctx.fillStyle=(r+c)%2===0?'#1c1610':'#141008';
+    ctx.fillRect(c*T,r*T,T,T);
+  }
+  // Single window — morning light
+  const wx=W/2-52,wy=28,ww=104,wh=80;
+  ctx.fillStyle='#5a4a28'; ctx.fillRect(wx-8,wy-8,ww+16,wh+16);
+  ctx.fillStyle='#7a6a40'; ctx.fillRect(wx-10,wy+wh+6,ww+20,8);
+  // Warm morning sky panes
+  const mg=ctx.createLinearGradient(0,wy,0,wy+wh);
+  mg.addColorStop(0,'#ffe090'); mg.addColorStop(1,'#b8ddf0');
+  ctx.fillStyle=mg;
+  ctx.fillRect(wx+1,wy+1,ww/2-3,wh/2-3);
+  ctx.fillRect(wx+ww/2+2,wy+1,ww/2-3,wh/2-3);
+  ctx.fillRect(wx+1,wy+wh/2+2,ww/2-3,wh/2-3);
+  ctx.fillRect(wx+ww/2+2,wy+wh/2+2,ww/2-3,wh/2-3);
+  ctx.fillStyle='#5a4a28';
+  ctx.fillRect(wx+ww/2-2,wy,4,wh); ctx.fillRect(wx,wy+wh/2-2,ww,4);
+  // Warm sun shaft
+  const sh=ctx.createRadialGradient(W/2,0,10,W/2,0,300);
+  sh.addColorStop(0,'rgba(255,220,100,0.22)'); sh.addColorStop(1,'rgba(255,180,60,0)');
+  ctx.fillStyle=sh; ctx.fillRect(0,0,W,H);
+  // Heavy vignette
+  const v=ctx.createRadialGradient(W/2,H/2,60,W/2,H/2,W*0.65);
+  v.addColorStop(0,'rgba(0,0,0,0)'); v.addColorStop(1,'rgba(0,0,0,0.93)');
+  ctx.fillStyle=v; ctx.fillRect(0,0,W,H);
+}
+
+// ════════════════════════════════════════
+//  BOOK SPRITE  (100×100)
+// ════════════════════════════════════════
+function drawBook(cv) {
+  const ctx=cv.getContext('2d');
+  // Body
+  ctx.fillStyle='#5a3010'; ctx.fillRect(10,8,72,76);
+  // Spine
+  ctx.fillStyle='#3a1e08'; ctx.fillRect(10,8,14,76);
+  // Pages edge
+  ctx.fillStyle='#e8dcc8'; ctx.fillRect(78,10,8,72);
+  ctx.fillStyle='#d0c4aa'; ctx.fillRect(78,12,4,68);
+  // Cover decoration
+  ctx.fillStyle='#c9a84c';
+  ctx.fillRect(26,16,52,2); ctx.fillRect(26,22,52,1);
+  ctx.fillRect(26,80,52,2);
+  // Title lines (pixel text)
+  for(let i=0;i<5;i++){
+    ctx.fillStyle='#c9a84c';
+    ctx.fillRect(28+i*9,32,7,2); ctx.fillRect(28+i*9,36,7,2); ctx.fillRect(28+i*9,40,7,2);
+  }
+  // Clasp
+  ctx.fillStyle='#c9a84c'; ctx.fillRect(78,42,12,8);
+  ctx.fillStyle='#a08030'; ctx.fillRect(80,44,8,4);
+  // Worn corners
+  ctx.fillStyle='rgba(0,0,0,0.3)'; ctx.fillRect(78,8,8,4); ctx.fillRect(78,76,8,8);
+  // Title text
+  ctx.fillStyle='#1a0e04';
+  ctx.font='bold 6px monospace'; ctx.textAlign='center';
+  ctx.fillText('HISTORY',50,52); ctx.fillText('OF',50,60); ctx.fillText('INTRAMUROS',50,68);
+}
+
+// ════════════════════════════════════════
+//  DIALOGUE SCRIPT
+// ════════════════════════════════════════
+const selectedCharacter = localStorage.getItem('selectedCharacter') === 'Maria' ? 'girl' : 'boy';
+
+const playerPortrait = document.getElementById('player-portrait');
+playerPortrait.src = selectedCharacter === 'girl' ? 'Maria.png' : 'Juan.png';
+playerPortrait.alt = selectedCharacter === 'girl' ? 'Maria' : 'Juan';
+const PLAYER = selectedCharacter === 'girl' ? 'MARIA' : 'JUAN';
+const playerDisplayName = selectedCharacter === 'girl' ? 'Maria' : 'Juan';
+const NAR='NARRATOR', JUAN='Juan', EA='Emilio Aquila';
+const SCRIPT=[
+  {s:NAR, t:`The ancestor leads ${playerDisplayName} down a short corridor and opens a heavy door. Inside — a small, neatly-kept study. Bookshelves line the walls. Morning light fills the room.`},
+  {s:NAR, t:`The ancestor gestures to the chair across the desk. ${playerDisplayName} sits.`},
+  {s:EA, t:"Close the door behind you."},
+  {s:NAR, t:`${playerDisplayName} does. The noise of the hall disappears.`},
+  {s:EA, t:"I have been watching you since you arrived. That performance — you carry the old ways in you. Tell me. How did you come to be here?"},
+  {s:PLAYER,t:"I don't fully understand it myself. One moment I was in my time — and then I was here. In yours."},
+  {s:PLAYER,t:"I know I won't stay long. And I may never come back. That's why I want to learn as much as I can about this place before I go."},
+  {s:EA, t:"..."},
+  {s:EA, t:"Wiser than you look."},
+  {s:EA, t:"Then sit still and listen. These walls were built by hands that were not free. Stone laid by men who had no choice in the matter."},
+  {s:EA, t:"The Puerta Real — the gate through which governors walked and prisoners were carried. It has seen both triumph and grief in equal measure."},
+  {s:EA, t:"Fort Santiago, by the river. That is where they kept Rizal before his execution. He wrote his final poem the night before, and hid it inside a lamp."},
+  {s:EA, t:"The Manila Cathedral has crumbled and risen six times. Fire, earthquake, war — and every single time, the people of this city rebuilt it."},
+  {s:EA, t:"San Agustin Church — the oldest stone church standing in all the Philippines. It has outlasted every army that ever passed through these gates."},
+  {s:PLAYER,t:"I walked through all of those places. I had no idea how much weight each stone carried."},
+  {s:EA, t:"Now you do."},
+  {s:EA, t:"History is not in the stones themselves. It lives only in the people who remember them."},
+  {s:NAR, t:"The ancestor stands slowly and turns toward the bookshelf. His fingers trace the worn spines."},
+  {s:NAR, t:"He pulls one out — thick, its edges soft with age, the cover faded but intact."},
+  {s:EA, t:"This has been in our family for three generations. Every story I told you — and far more — is written inside."},
+  {s:EA, t:"Take it."},
+  {s:PLAYER,t:"Are you certain? It looks very old..."},
+  {s:EA, t:"All things worth keeping are old. Go."},
+  {s:PLAYER,t:"Thank you. I'll make sure people know. Every word of it."},
+  {s:NAR, t:`${playerDisplayName} reaches across the desk and takes the book with both hands.`},
+  {s:NAR, t:`The moment ${playerDisplayName}'s fingers close around the cover —`},
+  {s:'__FLASH__',t:''},
+  {s:'__END__',t:''},
+];
+// ════════════════════════════════════════
+//  ENGINE
+// ════════════════════════════════════════
+let step=0, typing=false, tTimer=null;
+
+let stageIntroActive = false;
+let stageIntroTimer = null;
+
+const stageIntroData = {
+  title: "Stage 6 – Ancestor's Meeting Room",
+  objective: "Listen carefully and uncover the final truth of Intramuros"
+};
+
+const rcEl  = document.getElementById('rc');
+const bkcEl = document.getElementById('bkc');
+const esBgEl= document.getElementById('es-bg');
+const dbEl  = document.getElementById('db');
+const snEl  = document.getElementById('sn');
+const dtEl  = document.getElementById('dt');
+const plEl  = document.getElementById('pl');
+const spEl  = document.getElementById('sp');
+const saEl  = document.getElementById('sa');
+const playerPortraitEl = document.getElementById('player-portrait');
+const flEl  = document.getElementById('fl');
+const fdEl  = document.getElementById('fd');
+const esEl  = document.getElementById('es');
+
+drawRoom(rcEl);
+drawEndBg(esBgEl);
+drawBook(bkcEl);
+
+function showStageIntro(){
+  const overlay = document.getElementById('stageIntro');
+  if(!overlay) return;
+
+  stageIntroActive = true;
+
+  document.getElementById('stageIntroTitle').textContent = stageIntroData.title;
+  document.getElementById('stageIntroObjective').textContent =
+    'Objective: ' + stageIntroData.objective;
+
+  overlay.classList.remove('hidden');
+
+  if(stageIntroTimer){
+    clearTimeout(stageIntroTimer);
+  }
+
+  stageIntroTimer = setTimeout(() => {
+    hideStageIntro();
+  }, 5000);
+}
+
+function hideStageIntro(){
+  const overlay = document.getElementById('stageIntro');
+  if(!overlay) return;
+
+  stageIntroActive = false;
+
+  if(stageIntroTimer){
+    clearTimeout(stageIntroTimer);
+    stageIntroTimer = null;
+  }
+
+  overlay.classList.add('hidden');
+  showLine(0);
+}
+
+playerPortraitEl.src = selectedCharacter === 'girl' ? 'Maria.png' : 'Juan.png';
+playerPortraitEl.alt = playerDisplayName;
+
+showStageIntro();
+
+function showLine(i){
+  const e=SCRIPT[i]; if(!e) return;
+  if(e.s==='__FLASH__'){doFlash();return;}
+  if(e.s==='__END__'){showEnding();return;}
+
+  if(i>=2) plEl.classList.add('show');
+
+  spEl.className='pslot';
+saEl.className='pslot';
+
+if (e.s === EA) {
+  saEl.classList.add('active');
+  spEl.classList.add('dim');
+} else if (e.s === PLAYER) {
+  spEl.classList.add('active');
+  saEl.classList.add('dim');
+} else {
+  saEl.classList.add('dim');
+  spEl.classList.add('dim');
+}
+
+snEl.textContent = e.s === PLAYER ? PLAYER : e.s === EA ? 'Emilio Aquila' : 'NARRATOR';
+  dtEl.textContent='';
+  dbEl.classList.add('show');
+  typeOut(e.t);
+}
+
+function typeOut(txt){
+  let i=0;typing=true;clearTimeout(tTimer);dtEl.textContent='';
+  (function tick(){
+    if(i<txt.length){dtEl.textContent+=txt[i++];tTimer=setTimeout(tick,18);}
+    else typing=false;
+  })();
+}
+
+function advance(){
+  const e=SCRIPT[step];
+  if(e&&e.s!=='__FLASH__'&&e.s!=='__END__'&&typing){
+    clearTimeout(tTimer);dtEl.textContent=e.t;typing=false;return;
+  }
+  step++;if(step<SCRIPT.length)showLine(step);
+}
+
+function doFlash(){
+  dbEl.classList.remove('show');plEl.classList.remove('show');
+  const f=flEl;
+  f.style.transition='opacity 0.07s';f.style.opacity='1';
+  setTimeout(()=>{
+    f.style.transition='opacity 0.5s';f.style.opacity='0';
+    setTimeout(()=>{
+      f.style.transition='opacity 0.07s';f.style.opacity='1';
+      setTimeout(()=>{
+        f.style.transition='opacity 1.1s';f.style.opacity='0';
+        setTimeout(()=>{step++;showLine(step);},1200);
+      },110);
+    },460);
+  },80);
+}
+
+function showEnding(){
+  fdEl.style.opacity='1';
+  setTimeout(()=>{
+    esEl.classList.add('show');fdEl.style.opacity='0';
+    setTimeout(()=>document.getElementById('es-tag').classList.add('show'),400);
+    setTimeout(()=>document.getElementById('es-bk').classList.add('show'),1000);
+    setTimeout(()=>document.getElementById('es-txt').classList.add('show'),1900);
+    setTimeout(()=>document.getElementById('es-ft').classList.add('show'),3400);
+  },1500);
+}
+
+document.getElementById('gf').addEventListener('click', () => {
+  if (stageIntroActive) {
+    hideStageIntro();
+    return;
+  }
+  advance();
+});
+
+document.addEventListener('keydown', (e) => {
+  if (stageIntroActive) {
+    e.preventDefault();
+    hideStageIntro();
+    return;
+  }
+
+  if (
+    e.key === 'e' || e.key === 'E' ||
+    e.key === 'Enter' ||
+    e.key === ' '
+  ) {
+    e.preventDefault();
+    advance();
+  }
+});
+</script>
+</body>
+</html>

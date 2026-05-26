@@ -1,0 +1,1626 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stage 5: PLM — School Grounds</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  background:#1a2e1a;
+  display:flex; flex-direction:column; align-items:center; justify-content:flex-start;
+  min-height:100vh; font-family:'Courier New',monospace; user-select:none; padding:12px;
+}
+#game-wrap { position:relative; border:2px solid #3a5a2a; box-shadow:0 0 40px #00000088; }
+canvas { display:block; image-rendering:pixelated; }
+
+#game-header {
+  text-align: center;
+  margin-bottom: 10px;
+  letter-spacing: 3px;
+}
+
+.super-title {
+  font-size: 14px;
+  color: #7a6522;
+  margin-bottom: 6px;
+}
+
+.super-title::before,
+.super-title::after {
+  content: ' ✦ ';
+  color: #7a6522;
+}
+
+#stage-title-display {
+  font-size: 22px;
+  text-transform: uppercase;
+  color: #d4af37;
+  letter-spacing: 2px;
+}
+
+#hud {
+  position:absolute; top:10px; left:10px;
+  background:rgba(10,20,5,0.88); border:1px solid #3a5a2a; border-radius:2px;
+  padding:5px 10px; font-size:10px; color:#7ab840; letter-spacing:1px; pointer-events:none; line-height:1.7;
+}
+#interact-prompt {
+  position:absolute; top:10px; right:10px;
+  background:rgba(10,20,5,0.92); border:1px solid #6a9820; border-radius:2px;
+  padding:5px 10px; font-size:11px; color:#aad860; letter-spacing:2px;
+  pointer-events:none; opacity:0; transition:opacity 0.18s;
+}
+#interact-prompt.show { opacity:1; }
+#vignette {
+  position:absolute; top:0; left:0; right:0; bottom:0; pointer-events:none;
+  background:radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,0.3) 100%);
+}
+#zone-label {
+  position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
+  font-size:17px; letter-spacing:4px; color:#d4e890; text-transform:uppercase;
+  pointer-events:none; opacity:0; transition:opacity 0.5s; text-shadow:0 0 20px #aad86080;
+  white-space:nowrap; background:rgba(10,20,5,0.7); padding:6px 18px; border:1px solid #5a8a30;
+}
+#zone-label.show { opacity:1; }
+
+/* DIALOGUE */
+#dialogue {
+  position:absolute; bottom:0; left:0; right:0;
+  background:rgba(8,18,4,0.97); border-top:2px solid #6a9820;
+  padding:10px 16px 12px; transform:translateY(100%); transition:transform 0.22s ease; pointer-events:none;
+}
+
+#cutscene-overlay {
+  position:absolute;
+  inset:0;
+  z-index:80;
+  display:none;
+}
+
+#cutscene-overlay.show {
+  display:block;
+}
+
+.stage-intro {
+  position: absolute;
+  inset: 0;
+  z-index: 90;
+  background:
+    linear-gradient(to bottom, rgba(5,5,5,0.55), rgba(0,0,0,0.82)),
+    rgba(0,0,0,0.45);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  opacity: 1;
+  transition: opacity 0.9s ease;
+}
+
+.stage-intro.hidden {
+  display: none !important;
+}
+
+.stage-intro-content {
+  text-align: center;
+  color: #f5ecd9;
+  font-family: Georgia, "Times New Roman", serif;
+  transform: translateY(18px) scale(0.98);
+  opacity: 0;
+  animation: introFadeUp 1.1s ease forwards;
+  text-shadow: 0 2px 10px rgba(0,0,0,0.55);
+  padding: 20px 30px;
+  max-width: 800px;
+}
+
+@keyframes introFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+#stageIntroGameTitle {
+  font-size: 18px;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  color: #b89b5e;
+  margin-bottom: 14px;
+  opacity: 0.95;
+}
+
+#stageIntroTitle {
+  font-size: 56px;
+  line-height: 1.1;
+  margin: 0;
+  color: #f8f1df;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+}
+
+.stage-intro-divider {
+  width: 240px;
+  height: 2px;
+  background: linear-gradient(to right, transparent, #d4af37, transparent);
+  margin: 22px auto 20px;
+  opacity: 0.95;
+}
+
+#stageIntroObjective {
+  font-size: 18px;
+  line-height: 1.6;
+  color: #d7c7a3;
+  margin-top: 0;
+}
+
+.stage-intro-skip {
+  margin-top: 22px;
+  font-size: 13px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: #9f8d69;
+  opacity: 0.85;
+}
+
+@media (max-width: 768px) {
+  #stageIntroTitle {
+    font-size: 34px;
+  }
+
+  #stageIntroGameTitle {
+    font-size: 14px;
+    letter-spacing: 3px;
+  }
+
+  #stageIntroObjective {
+    font-size: 15px;
+  }
+}
+
+.cutscene-bg-dark {
+  position:absolute;
+  inset:0;
+  background:rgba(0,0,0,0.45);
+}
+
+.portrait {
+  position:absolute;
+  bottom:130px;
+  max-height:72%;
+  filter:drop-shadow(0 8px 20px rgba(0,0,0,0.5));
+  transition:opacity 0.2s ease;
+}
+
+.portrait.left { left:20px; }
+.portrait.right { right:20px; }
+
+.cutscene-box {
+  position:absolute;
+  left:18px;
+  right:18px;
+  bottom:18px;
+  min-height:140px;
+  background:#e8d7b5;
+  border:4px solid #4a2d14;
+  box-shadow:0 0 0 2px #b58a52 inset;
+  padding:18px 20px 14px;
+}
+
+#cutscene-name {
+  display:inline-block;
+  margin-bottom:10px;
+  background:#4a2d14;
+  color:#fff2d0;
+  padding:8px 18px;
+  font-size:24px;
+  font-weight:bold;
+}
+
+#cutscene-text {
+  color:#3a2917;
+  font-size:24px;
+  line-height:1.45;
+  font-weight:600;
+}
+
+#cutscene-sub {
+  margin-top:10px;
+  color:#7a5a34;
+  font-size:12px;
+  letter-spacing:1px;
+}
+
+#dialogue.open { transform:translateY(0); pointer-events:auto; }
+#dlg-name { font-size:12px; color:#aad860; letter-spacing:3px; text-transform:uppercase; margin-bottom:4px; border-bottom:1px solid #3a5810; padding-bottom:3px; }
+#dlg-text { font-size:11px; color:#88b048; line-height:1.8; }
+#dlg-sub  { font-size:9px; color:#4a6820; margin-top:5px; letter-spacing:2px; }
+
+/* GUITAR HERO OVERLAY */
+#gh-overlay {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  background: rgba(0,0,0,0.985);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 18px 12px 12px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s;
+  z-index: 9999;
+}
+#gh-overlay.show { opacity:1; pointer-events:auto; }
+#gh-title { font-size:13px; color:#ffcc00; letter-spacing:4px; text-transform:uppercase; margin-bottom:4px; text-shadow:0 0 14px #ffcc0060; }
+#gh-hud   { font-size:10px; color:#aaa; letter-spacing:1px; margin-bottom:3px; line-height:1.7; text-align:center; }
+#gh-rating { font-size:20px; font-weight:bold; height:26px; margin-bottom:4px; color:#fff; letter-spacing:2px; }
+#gh-game {
+  position: relative;
+  width: min(420px, 92vw);
+  height: min(620px, 72vh);
+  border: 3px solid #444;
+  background: #080808;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.gh-lane { position:absolute; height:100%; box-sizing:border-box; border-right:1px solid #1a1a1a; }
+#gh-lane-0 { left:0%;  width:25%; }
+#gh-lane-1 { left:25%; width:25%; }
+#gh-lane-2 { left:50%; width:25%; }
+#gh-lane-3 { left:75%; width:25%; border-right:none; }
+.gh-key-guide { position:absolute; bottom:4px; width:100%; text-align:center; font-weight:bold; font-size:15px; color:#333; }
+#gh-hitline { position:absolute; bottom:70px; width:100%; height:6px; background:#ffcc00; box-shadow:0 0 14px #ffcc00; z-index:10; }
+.gh-note { position:absolute; width:88%; left:6%; height:36px; border-radius:6px; border:2px solid rgba(255,255,255,0.5); z-index:5; }
+.gh-note.lane0 { background:#ff2d55; box-shadow:0 0 10px #ff2d55; }
+.gh-note.lane1 { background:#30d158; box-shadow:0 0 10px #30d158; }
+.gh-note.lane2 { background:#0a84ff; box-shadow:0 0 10px #0a84ff; }
+.gh-note.lane3 { background:#ffd60a; box-shadow:0 0 10px #ffd60a; }
+
+#gh-buttons {
+  display:flex;
+  gap:8px;
+  margin-top:10px;
+  width:min(420px, 92vw);
+  justify-content:center;
+}
+.gh-btn { width:74px; height:32px; border-radius:6px; border:2px solid rgba(255,255,255,0.3); font-family:'Courier New',monospace; font-size:13px; font-weight:bold; cursor:pointer; transition:transform 0.06s,filter 0.06s; }
+.gh-btn.pressed, .gh-btn:active { transform:scale(0.9); filter:brightness(1.8); }
+#gh-b0 { background:#ff2d55; color:#fff; }
+#gh-b1 { background:#30d158; color:#fff; }
+#gh-b2 { background:#0a84ff; color:#fff; }
+#gh-b3 { background:#ffd60a; color:#111; }
+#gh-progress-bar { width: min(420px, 92vw); }
+#gh-progress-fill { height:100%; background:#ffcc00; border-radius:3px; width:0%; }
+#gh-start-btn { margin-top:8px; background:none; border:1px solid #ffcc00; color:#ffcc00; font-family:'Courier New',monospace; font-size:11px; letter-spacing:3px; padding:7px 22px; cursor:pointer; text-transform:uppercase; }
+#gh-start-btn:hover { background:#ffcc0020; }
+#gh-close-btn { position:absolute; top:8px; right:12px; background:none; border:none; color:#444; font-size:18px; cursor:pointer; font-family:'Courier New',monospace; }
+#gh-close-btn:hover { color:#888; }
+
+/* GH inner screens */
+#gh-win,#gh-lose { position:absolute; top:0; left:0; right:0; bottom:0; display:flex; flex-direction:column; align-items:center; justify-content:center; opacity:0; pointer-events:none; transition:opacity 0.4s; z-index:20; }
+#gh-win { background:rgba(0,15,0,0.95); }
+#gh-win.show,#gh-lose.show { opacity:1; pointer-events:auto; }
+#gh-win-title { font-size:18px; color:#30d158; letter-spacing:4px; margin-bottom:8px; text-shadow:0 0 20px #30d15880; }
+#gh-win-text  { font-size:10px; color:#88cc88; letter-spacing:1px; line-height:2; text-align:center; max-width:260px; margin-bottom:14px; }
+#gh-continue-btn { background:none; border:1px solid #30d158; color:#30d158; font-family:'Courier New',monospace; font-size:11px; letter-spacing:3px; padding:8px 22px; cursor:pointer; text-transform:uppercase; }
+#gh-continue-btn:hover { background:#30d15820; }
+#gh-lose { background:rgba(15,0,0,0.95); }
+#gh-lose-title { font-size:18px; color:#ff3020; letter-spacing:4px; margin-bottom:8px; }
+#gh-lose-sub   { font-size:10px; color:#ff6040; letter-spacing:1px; margin-bottom:14px; }
+#gh-retry-btn  { background:none; border:1px solid #ff3020; color:#ff3020; font-family:'Courier New',monospace; font-size:11px; letter-spacing:3px; padding:7px 22px; cursor:pointer; text-transform:uppercase; }
+#gh-retry-btn:hover { background:#ff302020; }
+
+/* ANCESTOR SCREEN */
+#ancestor-screen {
+  position:absolute; top:0; left:0; right:0; bottom:0;
+  background:rgba(4,12,4,0.98);
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  opacity:0; pointer-events:none; transition:opacity 0.6s; z-index:60; padding:16px;
+}
+#ancestor-screen.show { opacity:1; pointer-events:auto; }
+#ancestor-portrait { display:flex; gap:28px; margin-bottom:16px; align-items:flex-end; }
+.portrait-box { display:flex; flex-direction:column; align-items:center; gap:5px; }
+.portrait-label { font-size:9px; color:#5a7a3a; letter-spacing:2px; text-transform:uppercase; }
+.portrait-canvas { border:2px solid #3a6a2a; background:#0a1a08; }
+#anc-dlg-name { font-size:11px; color:#aad860; letter-spacing:3px; text-transform:uppercase; margin-bottom:6px; }
+#anc-dlg-text { font-size:11px; color:#88b048; line-height:1.9; text-align:center; max-width:360px; margin-bottom:10px; }
+#anc-next-btn { background:none; border:1px solid #6a9820; color:#aad860; font-family:'Courier New',monospace; font-size:10px; letter-spacing:3px; padding:7px 22px; cursor:pointer; text-transform:uppercase; }
+#anc-next-btn:hover { background:#6a982020; }
+
+/* END SCREEN */
+#end-screen {
+  position:absolute; top:0; left:0; right:0; bottom:0;
+  background:rgba(2,8,2,0.98);
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  opacity:0; pointer-events:none; transition:opacity 0.7s; z-index:70;
+}
+#end-screen.show { opacity:1; pointer-events:auto; }
+#end-title { font-size:16px; color:#c8e890; letter-spacing:4px; text-transform:uppercase; margin-bottom:8px; text-shadow:0 0 20px #aad86060; }
+#end-text { font-size:10px; color:#6a9840; letter-spacing:1px; line-height:2.1; text-align:center; max-width:330px; margin-bottom:18px; }
+#end-next-btn { background:none; border:1px solid #aad860; color:#aad860; font-family:'Courier New',monospace; font-size:11px; letter-spacing:3px; padding:8px 24px; cursor:pointer; text-transform:uppercase; }
+#end-next-btn:hover { background:#aad86020; }
+
+/* DPAD */
+#dpad { display:none; margin-top:10px; flex-direction:column; align-items:center; gap:4px; }
+@media (pointer:coarse) { #dpad { display:flex; } }
+.drow { display:flex; gap:4px; }
+.dbtn { width:48px; height:48px; background:rgba(10,20,5,0.92); border:1px solid #3a5a2a; border-radius:4px; color:#7ab840; font-size:18px; display:flex; align-items:center; justify-content:center; cursor:pointer; touch-action:none; }
+#ebtn { margin-top:8px; background:rgba(10,20,5,0.92); border:1px solid #6a9820; border-radius:4px; color:#aad860; font-size:11px; letter-spacing:2px; padding:9px 24px; cursor:pointer; touch-action:none; }
+</style>
+</head>
+<body>
+<div id="game-header">
+  <div class="super-title">INTRAMUROS CHRONICLES</div>
+  <div id="stage-title-display">STAGE 5 — PLM</div>
+</div>
+<div id="game-wrap">
+  <canvas id="gc"></canvas>
+
+  <div id="stageIntro" class="stage-intro">
+    <div class="stage-intro-content">
+      <h2 id="stageIntroGameTitle">Intramuros Chronicles</h2>
+      <h1 id="stageIntroTitle">Stage 5 – PLM</h1>
+      <div class="stage-intro-divider"></div>
+      <p id="stageIntroObjective">Objective: Explore the campus, reach the UAC, and find your ancestor</p>
+      <p class="stage-intro-skip">Press any key to continue</p>
+    </div>
+  </div>
+
+  <div id="vignette"></div>
+  <div id="hud">Location: <span id="zone-txt">Gate Entrance</span><br><span id="hint-txt" style="color:#5a8030">→ Head through the gate</span></div>
+  <div id="interact-prompt">[ E ] Interact</div>
+  <div id="zone-label"></div>
+
+  <div id="dialogue">
+    <div id="dlg-name"></div>
+    <div id="dlg-text"></div>
+    <div id="dlg-sub"></div>
+  </div>
+
+  <!-- Guitar Hero -->
+  <div id="gh-overlay">
+    <button id="gh-close-btn">✕</button>
+    <div id="gh-title">🎸 Guitar Hero — UAC Stage</div>
+    <div id="gh-hud">Score: <span id="gh-score">0</span> / 18,000 &nbsp;|&nbsp; Lives: <span id="gh-lives">5</span></div>
+    <div id="gh-rating">---</div>
+    <div id="gh-game">
+      <div class="gh-lane" id="gh-lane-0"><div class="gh-key-guide">A</div></div>
+      <div class="gh-lane" id="gh-lane-1"><div class="gh-key-guide">S</div></div>
+      <div class="gh-lane" id="gh-lane-2"><div class="gh-key-guide">D</div></div>
+      <div class="gh-lane" id="gh-lane-3"><div class="gh-key-guide">F</div></div>
+      <div id="gh-hitline"></div>
+      <div id="gh-win">
+        <div id="gh-win-title">✦ KAHANGA-HANGA! ✦</div>
+        <div id="gh-win-text">The UAC erupts in applause!<br>Then — a familiar stranger pushes through the crowd.<br>He looks at you. You look at him.<br><br>"Pareho tayo ng pangalan... Aguila."</div>
+        <button id="gh-continue-btn">Continue →</button>
+      </div>
+      <div id="gh-lose">
+        <div id="gh-lose-title">MISS!</div>
+        <div id="gh-lose-sub">"Uy, practice pa!" laughs the crowd.</div>
+        <button id="gh-retry-btn">Try Again</button>
+      </div>
+    </div>
+    <div id="gh-progress-bar"><div id="gh-progress-fill"></div></div>
+    <div id="gh-buttons">
+      <button class="gh-btn" id="gh-b0">A</button>
+      <button class="gh-btn" id="gh-b1">S</button>
+      <button class="gh-btn" id="gh-b2">D</button>
+      <button class="gh-btn" id="gh-b3">F</button>
+    </div>
+    <button id="gh-start-btn">▶ PLAY</button>
+    <audio id="gh-song" src="songfinal.mp3" preload="auto"></audio>
+  </div>
+
+  <!-- Ancestor Cutscene -->
+
+
+  <!-- End Screen -->
+  <div id="end-screen">
+    <div id="end-title">✦ A New Room Awaits ✦</div>
+    <div id="end-text">
+      Emilio leads Juan quietly<br>
+      away from the noise of the crowd.<br><br>
+      "I have something to show you," he says,<br>
+      opening a door at the end of the hall.<br><br>
+      A warm light spills through —<br>
+      and Juan steps forward.<br><br>
+      <span style="color:#aad860;letter-spacing:2px">✦ STAGE 5 COMPLETE ✦</span>
+    </div>
+    <button id="end-next-btn">Continue → Stage 6</button>
+  </div>
+  <div id="cutscene-overlay">
+  <div class="cutscene-bg-dark"></div>
+
+  <img id="portrait-left" class="portrait left" src="Juan.png" alt="Player">
+  <img id="portrait-right" class="portrait right" src="Mang_Berting.png" alt="Mang Berting">
+
+  <div class="cutscene-box">
+    <div id="cutscene-name">Mang Berting</div>
+    <div id="cutscene-text">Dialogue goes here...</div>
+    <div id="cutscene-sub">Press E or click to continue</div>
+  </div>
+</div>
+</div>
+
+<div id="dpad">
+  <div class="drow"><div class="dbtn" id="dup">▲</div></div>
+  <div class="drow">
+    <div class="dbtn" id="dleft">◀</div>
+    <div class="dbtn" id="ddown">▼</div>
+    <div class="dbtn" id="dright">▶</div>
+  </div>
+  <div id="ebtn">[ E ] INTERACT</div>
+</div>
+
+<script>
+// ── CANVAS ──────────────────────────────────────────────────────────────────
+const cv=document.getElementById('gc'), ctx=cv.getContext('2d');
+const T=32;
+
+let selectedCharacter = localStorage.getItem("selectedCharacter") === "Maria" ? "girl" : "boy";
+
+const characters = {
+  boy: {
+    hair: "#2b1d14",
+    skin: "#e0ac69",
+    shirt: "#ffffff",
+    tie: "#2a4b8d",
+    pants: "#1c2f5c",
+    bag: "#3b2a1a"
+  },
+  girl: {
+    hair: "#1f1f1f",
+    skin: "#e0ac69",
+    shirt: "#ffffff",
+    ribbon: "#c0392b",
+    skirt: "#2a4b8d",
+    bag: "#3b2a1a"
+  }
+};
+
+const VW=Math.min(window.innerWidth-32,640);
+const VH=Math.min(window.innerHeight-160,480);
+cv.width=VW; cv.height=VH;
+
+// ── TILE IDs ─────────────────────────────────────────────────────────────────
+const GS=0,WL=1,PT=2,TL=3,GR=4,TR=5,GT=6,PL=7,WD=8,RC=9,RD=10,BN=11;
+
+// ── MAP BUILD ─────────────────────────────────────────────────────────────────
+const MCOLS=52, MROWS=46;
+const MAP=[];
+for(let r=0;r<MROWS;r++) MAP.push(new Array(MCOLS).fill(GS));
+
+function rect(x,y,w,h,t){for(let ry=y;ry<y+h;ry++)for(let rx=x;rx<x+w;rx++)if(rx>=0&&rx<MCOLS&&ry>=0&&ry<MROWS)MAP[ry][rx]=t;}
+function cell(x,y,t){if(x>=0&&x<MCOLS&&y>=0&&y<MROWS)MAP[y][x]=t;}
+
+// ── ZONE 1: GATE (bottom) rows 32-45 ─────────────────────────────────────────
+rect(0,38,MCOLS,8,PT);         // street
+rect(14,30,24,12,PT);          // gate compound floor
+// Gate pillars
+rect(14,30,3,10,WL); rect(35,30,3,10,WL);
+// Fence bars
+for(let fx=4;fx<14;fx+=2) cell(fx,31,WL);
+for(let fx=38;fx<48;fx+=2) cell(fx,31,WL);
+// Gate gap
+rect(17,30,18,5,PT);
+// Gate bars
+for(let gx=18;gx<35;gx+=2) cell(gx,32,GT);
+// PLM sign stones
+cell(14,30,WL); cell(37,30,WL);
+// Trees around entrance
+for(let ty=30;ty<=36;ty+=3){cell(2,ty,TR);cell(3,ty,TR);cell(48,ty,TR);cell(49,ty,TR);}
+
+// ── ZONE 2: LOBBY BUILDING rows 18-32 ────────────────────────────────────────
+rect(4,18,44,14,WL);            // building shell (cream/white walls)
+rect(5,19,42,12,TL);            // interior floor
+// Windows on facade
+for(let wx=7;wx<=44;wx+=5){cell(wx,18,WD);cell(wx+1,18,WD);}
+// Pillars inside
+for(let px=8;px<=44;px+=6){cell(px,19,PL);cell(px,29,PL);}
+// Main entrance openings (3 arches south face)
+rect(16,29,5,3,TL); rect(23,29,6,3,TL); rect(31,29,5,3,TL);
+// Left restricted corridor (dark)
+rect(5,19,3,12,WL); rect(5,23,2,3,WD);
+// Right restricted corridor
+rect(44,19,3,12,WL); cell(45,23,WD); cell(45,24,WD);
+// Back corridor to OA
+rect(17,30,18,3,TL);
+
+// ── ZONE 3: OPEN AREA rows 10-18 ─────────────────────────────────────────────
+rect(2,10,48,10,GR);            // gravel
+rect(16,10,20,10,PT);           // central concrete path
+// Trees flanking OA
+for(let ty=11;ty<=18;ty+=3){cell(2,ty,TR);cell(3,ty,TR);cell(48,ty,TR);cell(49,ty,TR);}
+cell(6,10,TR);cell(6,11,TR);cell(45,10,TR);cell(45,11,TR);
+cell(6,17,TR);cell(6,18,TR);cell(45,17,TR);cell(45,18,TR);
+// Benches
+rect(8,13,2,1,BN); rect(42,13,2,1,BN);
+rect(8,17,2,1,BN); rect(42,17,2,1,BN);
+
+// ── ZONE 4: UAC / COVERED COURT rows 0-10 ────────────────────────────────────
+rect(6,0,40,11,WL);             // outer walls
+rect(8,1,36,9,RC);              // green corrugated roof area
+rect(9,2,34,7,RD);              // red UAC floor
+// Arch pillars around UAC
+for(let px=9;px<=43;px+=5){cell(px,1,PL);cell(px,9,PL);}
+// Left + right walls open (just pillars)
+cell(8,3,PL);cell(8,6,PL);cell(43,3,PL);cell(43,6,PL);
+// Back wall
+rect(8,0,36,2,WL);
+// UAC entrance arch from south
+rect(18,9,16,2,RD);
+
+// ── WALKABILITY ───────────────────────────────────────────────────────────────
+function walkable(tx,ty){
+  if(tx<0||ty<0||tx>=MCOLS||ty>=MROWS) return false;
+  const t=MAP[ty][tx];
+  return t!==WL && t!==TR && t!==GS && t!==BN;
+}
+
+// ── INTERACTIVE OBJECTS ───────────────────────────────────────────────────────
+const INTERACT=[
+  {id:'gate_sign',  type:'note',        x:20, y:33,
+   name:'PLM Iron Gate',
+   desc:'The black iron gates of Pamantasan ng Lungsod ng Maynila. A guard nods you through. Students rush past you laughing — backpacks bouncing, phones out. You hold the history book tight.',
+   sub:'[ Head inside the campus ]'},
+
+  {id:'guard',      type:'npc',         x:26, y:30,
+   name:'Guard Mang Jun',
+   desc:'"Uy! May ID ka ba? Ah, estudyante pala. Sige, tuloy ka." He waves you through with a skeptical squint.',
+   sub:'[ Continue ]'},
+
+  {id:'restr_L',    type:'note',        x:6,  y:23,
+   name:'Restricted Wing (Left)',
+   desc:'A hand-painted sign: "FACULTY OFFICES — AUTHORIZED PERSONNEL ONLY." A professor glances at you over her glasses. You back away slowly.',
+   sub:'[ Not your destination ]'},
+
+  {id:'restr_R',    type:'note',        x:45, y:23,
+   name:'Restricted Wing (Right)',
+   desc:'"Psst!" A student grabs your arm. "Wag diyan — admin offices. Sumbong ka agad." You retreat to the main hall.',
+   sub:'[ Keep moving ]'},
+
+  {id:'bench_L',    type:'npc',         x:8,  y:13,
+   name:'Student (Bea)',
+   desc:'"May event sa UAC ngayon ha! May nagpe-perform na bata — sabi ng mga nakarinig, grabe raw siya. Pumunta ka na dali!"',
+   sub:'[ Head north to the UAC ]'},
+
+  {id:'bench_R',    type:'npc',         x:42, y:13,
+   name:'Student (Marco)',
+   desc:'"Pre! Guitar performance sa UAC — kasama mo? Punta na tayo! Baka ma-late pa tayo!"',
+   sub:'[ Follow the crowd ]'},
+
+  {id:'uac_crowd',  type:'note',        x:26, y:10,
+   name:'University Activity Center',
+   desc:'A sea of students packs the covered court. Someone spots you and shouts: "Ikaw ba yung performer? Sige na, laro na! May gitara dito!" A guitar is thrust at you.',
+   sub:'[ Head to the stage — press E near the center ]'},
+
+  {id:'uac_stage',  type:'performance', x:26, y:5,
+   name:'🎸 Perform on Stage',
+   desc:'The crowd chants. The guitar feels warm in your hands. This is it.',
+   sub:'[ Press E to start the performance! ]'},
+];
+
+let itemsInteracted=new Set(), nearInteract=null, activeInteract=null;
+
+// ── NPCs ─────────────────────────────────────────────────────────────────────
+const NPCS=[
+  // ── UAC crowd (static) ──
+  {x:12,y:3, dir:2,col:'#4a8a60',anim:0,  type:'static'},
+  {x:16,y:4, dir:1,col:'#8a5040',anim:40, type:'static'},
+  {x:21,y:3, dir:3,col:'#405880',anim:80, type:'static'},
+  {x:31,y:3, dir:1,col:'#7a6030',anim:20, type:'static'},
+  {x:35,y:4, dir:0,col:'#6a4060',anim:60, type:'static'},
+  {x:38,y:3, dir:2,col:'#3a6850',anim:100,type:'static'},
+  {x:24,y:2, dir:1,col:'#904840',anim:30, type:'static'},
+  {x:28,y:6, dir:3,col:'#507040',anim:70, type:'static'},
+  {x:14,y:5, dir:2,col:'#6a5070',anim:50, type:'static'},
+  {x:37,y:6, dir:0,col:'#408060',anim:90, type:'static'},
+
+  // ── LEFT LOBBY GROUP — 5 students chatting, static ──
+  {x:7, y:21,dir:1,col:'#6a8040',anim:10, type:'static'},
+  {x:8, y:22,dir:3,col:'#80604a',anim:55, type:'static'},
+  {x:7, y:23,dir:1,col:'#4a6080',anim:35, type:'static'},
+  {x:8, y:24,dir:0,col:'#7a4850',anim:15, type:'static'},
+  {x:9, y:22,dir:2,col:'#5a7060',anim:65, type:'static'},
+
+  // ── ATM LINE — right side, students queuing ──
+  // (ATM is drawn as a green box in drawExtras)
+  {x:43,y:21,dir:1,col:'#8a5838',anim:20, type:'static'}, // at ATM
+  {x:43,y:22,dir:0,col:'#486870',anim:45, type:'static'}, // queuing
+  {x:43,y:23,dir:0,col:'#6a4878',anim:70, type:'static'},
+  {x:43,y:24,dir:0,col:'#507848',anim:90, type:'static'},
+  {x:43,y:25,dir:0,col:'#784840',anim:5,  type:'static'},
+
+  // ── CENTER CROWD — walking north toward UAC ──
+  {x:22,y:26,dir:0,col:'#6a5048',anim:0,  type:'north', fy:26, goalY:9,  mt:0, waitT:Math.random()*800},
+  {x:25,y:24,dir:0,col:'#507040',anim:30, type:'north', fy:24, goalY:9,  mt:0, waitT:Math.random()*800},
+  {x:28,y:27,dir:0,col:'#7a4050',anim:60, type:'north', fy:27, goalY:9,  mt:0, waitT:Math.random()*800},
+  {x:31,y:25,dir:0,col:'#406858',anim:15, type:'north', fy:25, goalY:9,  mt:0, waitT:Math.random()*800},
+  {x:24,y:28,dir:0,col:'#805040',anim:80, type:'north', fy:28, goalY:9,  mt:0, waitT:Math.random()*800},
+  {x:27,y:23,dir:0,col:'#5a6830',anim:45, type:'north', fy:23, goalY:9,  mt:0, waitT:Math.random()*800},
+  {x:30,y:26,dir:0,col:'#486040',anim:10, type:'north', fy:26, goalY:9,  mt:0, waitT:Math.random()*800},
+
+  // ── OA stragglers ──
+  {x:12,y:14,dir:1,col:'#7a5030',anim:25, type:'static'},
+  {x:39,y:15,dir:3,col:'#3a7060',anim:75, type:'static'},
+  {x:22,y:12,dir:0,col:'#6a5048',anim:45, type:'static'},
+];
+
+// ── PLAYER ───────────────────────────────────────────────────────────────────
+let pl={x:26,y:37,dir:2,moving:false,mt:0,_tx:26,_ty:37,fr:0,at:0};
+
+// ── STATE ─────────────────────────────────────────────────────────────────────
+let keys_held={}, camX=0, camY=0, lastTs=0;
+let gameActive=true, ghOpen=false;
+let crowdTriggered=false;
+
+let currentZone = '';
+let zoneLabelTimer = 0;
+
+let stageIntroActive = false;
+let stageIntroTimer = null;
+
+const stageIntroData = {
+  title: "Stage 5 – PLM",
+  objective: "Explore the campus, reach the UAC, and find your ancestor"
+};
+
+function showStageIntro() {
+  const overlay = document.getElementById('stageIntro');
+  if (!overlay) return;
+
+  stageIntroActive = true;
+
+  document.getElementById('stageIntroTitle').textContent = stageIntroData.title;
+  document.getElementById('stageIntroObjective').textContent =
+    'Objective: ' + stageIntroData.objective;
+
+  overlay.classList.remove('hidden');
+
+  if (stageIntroTimer) {
+    clearTimeout(stageIntroTimer);
+  }
+
+  stageIntroTimer = setTimeout(() => {
+    hideStageIntro();
+  }, 5000);
+}
+
+function hideStageIntro() {
+  const overlay = document.getElementById('stageIntro');
+  if (!overlay) return;
+
+  stageIntroActive = false;
+
+  if (stageIntroTimer) {
+    clearTimeout(stageIntroTimer);
+    stageIntroTimer = null;
+  }
+
+  overlay.classList.add('hidden');
+
+  startCutscene(stage5IntroCutscene);
+}
+
+function updateCam(){
+  const px=pl.x*T+T/2, py=pl.y*T+T/2;
+  camX=Math.max(0,Math.min(px-VW/2,Math.max(0,MCOLS*T-VW)));
+  camY=Math.max(0,Math.min(py-VH/2,Math.max(0,MROWS*T-VH)));
+}
+
+function getZone(){
+  if(pl.y>=30) return 'Gate Entrance';
+  if(pl.y>=18) return 'GEE Lobby';
+  if(pl.y>=10) return 'Open Area (OA)';
+  return 'University Activity Center';
+}
+
+// ── DRAW TILE ─────────────────────────────────────────────────────────────────
+function drawTile(tx,ty,ts){
+  const t=MAP[ty][tx];
+  const px=tx*T-camX, py=ty*T-camY;
+  if(px+T<0||py+T<0||px>VW||py>VH) return;
+
+  switch(t){
+    case GS:{
+      const v=(tx*7+ty*11)%5;
+      ctx.fillStyle=['#2d4a1a','#2a4518','#324f1c','#2e4b1b','#294318'][v];
+      ctx.fillRect(px,py,T,T);
+      if((tx*3+ty*5)%4===0){ctx.fillStyle='#3a6020';ctx.fillRect(px+4,py+6,2,3);}
+      if((tx*5+ty*3)%6===0){ctx.fillStyle='#253e14';ctx.fillRect(px+18,py+20,3,2);}
+      break;}
+    case WL:{
+      const v=(tx*3+ty*7)%3;
+      ctx.fillStyle=['#d0c8b8','#c8c0b0','#d4ccbc'][v];
+      ctx.fillRect(px,py,T,T);
+      ctx.fillStyle='#00000018';ctx.fillRect(px,py,T,1);ctx.fillRect(px,py+T/2,T,1);
+      ctx.fillStyle='#ffffff30';ctx.fillRect(px,py+1,T,1);
+      break;}
+    case PT:{
+      const v=(tx*3+ty*7)%3===0?'#b8b0a8':'#b0a898';
+      ctx.fillStyle=v;ctx.fillRect(px,py,T,T);
+      if((tx+ty*2)%7===0){ctx.fillStyle='#00000018';ctx.fillRect(px+8,py+12,10,1);ctx.fillRect(px+18,py+14,6,1);}
+      ctx.fillStyle='#00000018';ctx.fillRect(px,py,T,1);ctx.fillRect(px,py,1,T);
+      break;}
+    case TL:{
+      const c=(tx+ty)%2===0?'#eae6de':'#e2deda';
+      ctx.fillStyle=c;ctx.fillRect(px,py,T,T);
+      ctx.fillStyle='#00000012';ctx.fillRect(px,py,T,1);ctx.fillRect(px,py,1,T);
+      ctx.fillStyle='#ffffff28';ctx.fillRect(px+1,py+1,T-2,2);
+      break;}
+    case GR:{
+      const v=(tx*5+ty*3)%4;
+      ctx.fillStyle=['#9a9080','#928878','#9e9688','#8e8878'][v];
+      ctx.fillRect(px,py,T,T);
+      ctx.fillStyle='#7a7068';
+      for(let g=0;g<5;g++)ctx.fillRect(px+((tx*g*7+ty*g*3)%26)+2,py+((tx*g*3+ty*g*5)%26)+2,2,2);
+      break;}
+    case TR:{
+      ctx.fillStyle='#2a3a18';ctx.fillRect(px,py,T,T);
+      ctx.fillStyle='#5a3a18';ctx.fillRect(px+T/2-3,py+T/2,6,T/2);
+      ctx.fillStyle='#3a6020';ctx.beginPath();ctx.arc(px+T/2,py+T/2,13,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='#4a7830';ctx.beginPath();ctx.arc(px+T/2-3,py+T/2-4,9,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='#5a8a38';ctx.beginPath();ctx.arc(px+T/2+2,py+T/2-6,7,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='#70a848';ctx.beginPath();ctx.arc(px+T/2-2,py+T/2-7,4,0,Math.PI*2);ctx.fill();
+      break;}
+    case GT:{
+  // True black fill
+  ctx.fillStyle='#000000';ctx.fillRect(px,py,T,T);
+  // Iron bars — dark steel with left-edge highlight
+  for(let bx=1;bx<T-1;bx+=5){
+    ctx.fillStyle='#2a2a2a';ctx.fillRect(px+bx,py,3,T);
+    ctx.fillStyle='#555555';ctx.fillRect(px+bx,py,1,T);
+  }
+  // Horizontal cross-rail
+  ctx.fillStyle='#222222';ctx.fillRect(px,py+T/2-2,T,4);
+  ctx.fillStyle='#606060';ctx.fillRect(px,py+T/2-2,T,1);
+  // Gold spear tips
+  ctx.fillStyle='#c8a020';
+  for(let bx=1;bx<T-1;bx+=5){
+    ctx.beginPath();
+    ctx.moveTo(px+bx+1,py);
+    ctx.lineTo(px+bx-1,py+7);
+    ctx.lineTo(px+bx+3,py+7);
+    ctx.closePath();
+    ctx.fill();
+  }
+  break;}
+    case PL:{
+      ctx.fillStyle='#d8d0c0';ctx.fillRect(px,py,T,T);
+      ctx.fillStyle='#c0b8a8';ctx.fillRect(px+4,py,T-8,T);
+      ctx.fillStyle='#e8e0d0';ctx.fillRect(px+5,py,4,T);
+      ctx.fillStyle='#00000028';ctx.fillRect(px+T-5,py,5,T);
+      break;}
+    case WD:{
+      ctx.fillStyle='#a8b8c8';ctx.fillRect(px,py,T,T);
+      ctx.fillStyle='#6888a0';ctx.fillRect(px+2,py+3,T-4,T-6);
+      ctx.fillStyle='#c0d0e0';ctx.fillRect(px+T/2-1,py+3,2,T-6);ctx.fillRect(px+2,py+T/2-1,T-4,2);
+      ctx.strokeStyle='#90a8c0';ctx.lineWidth=1.5;ctx.strokeRect(px+1,py+2,T-2,T-4);
+      break;}
+    case RC:{
+      const rv=(tx+ty)%2===0?'#285518':'#224a14';
+      ctx.fillStyle=rv;ctx.fillRect(px,py,T,T);
+      ctx.fillStyle='#183808';for(let rx=2;rx<T;rx+=4)ctx.fillRect(px+rx,py,1,T);
+      ctx.fillStyle='#388020';for(let rx=3;rx<T;rx+=4)ctx.fillRect(px+rx,py,1,T);
+      break;}
+    case RD:{
+      const rv=(tx+ty)%2===0?'#8a2a18':'#7a2010';
+      ctx.fillStyle=rv;ctx.fillRect(px,py,T,T);
+      ctx.fillStyle='#60180a20';ctx.fillRect(px,py,T,1);ctx.fillRect(px,py,1,T);
+      ctx.fillStyle='#ffffff15';ctx.fillRect(px+2,py+2,T-4,4);
+      break;}
+    case BN:{
+      ctx.fillStyle='#8a7858';ctx.fillRect(px,py,T,T);
+      ctx.fillStyle='#6a5838';ctx.fillRect(px+2,py+2,T-4,T-4);
+      break;}
+  }
+}
+
+function drawATM(){
+  // ATM cabinet — green box on right lobby wall
+  const ax=43,ay=20;
+  const px=ax*T-camX, py=ay*T-camY;
+  if(px+T<0||py+T*2<0||px>VW||py>VH) return;
+  // Cabinet body
+  ctx.fillStyle='#1a4a1a';ctx.fillRect(px+2,py,T-4,T+8);
+  ctx.fillStyle='#226622';ctx.fillRect(px+4,py+2,T-8,T+4);
+  // Screen
+  ctx.fillStyle='#88ffaa';ctx.fillRect(px+6,py+5,T-12,10);
+  ctx.fillStyle='#44cc66';ctx.fillRect(px+7,py+6,T-14,8);
+  // Card slot
+  ctx.fillStyle='#0a2a0a';ctx.fillRect(px+8,py+18,T-16,2);
+  // Keypad
+  ctx.fillStyle='#0a2a0a';ctx.fillRect(px+6,py+22,T-12,8);
+  for(let ky=0;ky<2;ky++) for(let kx=0;kx<3;kx++){
+    ctx.fillStyle='#338833';ctx.fillRect(px+8+kx*6,py+23+ky*3,4,2);
+  }
+  // Label
+  ctx.fillStyle='#aaffcc';ctx.font='5px monospace';ctx.textAlign='center';
+  ctx.fillText('ATM',px+T/2,py+T+6);
+}
+
+// ── DRAW SPARKLES ─────────────────────────────────────────────────────────────
+function drawSparkles(ts){
+  INTERACT.forEach(it=>{
+    if(it.type==='performance'){
+      // pulsing star at stage
+      const px=it.x*T+T/2-camX, py=it.y*T+T/2-camY;
+      if(px<-T||px>VW+T||py<-T||py>VH+T) return;
+      const p=0.5+0.5*Math.abs(Math.sin(ts*0.002+it.x));
+      ctx.save();ctx.globalAlpha=p;
+      ctx.fillStyle='#ffcc00';
+      const s=5;
+      ctx.beginPath();
+      ctx.moveTo(px,py-s*2.8);ctx.lineTo(px+s*.8,py-s*.8);ctx.lineTo(px+s*2.8,py);
+      ctx.lineTo(px+s*.8,py+s*.8);ctx.lineTo(px,py+s*2.8);ctx.lineTo(px-s*.8,py+s*.8);
+      ctx.lineTo(px-s*2.8,py);ctx.lineTo(px-s*.8,py-s*.8);ctx.closePath();ctx.fill();
+      ctx.restore();
+      return;
+    }
+    if(it.type==='note'||it.type==='npc'){
+      const px=it.x*T+T/2-camX, py=it.y*T+T/2-camY;
+      if(px<-T||px>VW+T||py<-T||py>VH+T) return;
+      const p=0.4+0.4*Math.abs(Math.sin(ts*0.0015+it.x*0.5));
+      ctx.save();ctx.globalAlpha=p;ctx.fillStyle='#ffe060';
+      const s=2.5;
+      ctx.beginPath();
+      ctx.moveTo(px,py-s*2.5);ctx.lineTo(px+s*.7,py-s*.7);ctx.lineTo(px+s*2.5,py);
+      ctx.lineTo(px+s*.7,py+s*.7);ctx.lineTo(px,py+s*2.5);ctx.lineTo(px-s*.7,py+s*.7);
+      ctx.lineTo(px-s*2.5,py);ctx.lineTo(px-s*.7,py-s*.7);ctx.closePath();ctx.fill();
+      ctx.restore();
+    }
+  });
+}
+
+// ── DRAW NPC ──────────────────────────────────────────────────────────────────
+function drawNPC(n,ts){
+  const moving = n.mt > 0 && n._tx !== undefined && n._ty !== undefined;
+  const progress = moving ? (280 - n.mt) / 280 : 0;
+  const rx = moving ? n.x + (n._tx - n.x) * progress : n.x;
+  const ry = moving ? n.y + (n._ty - n.y) * progress : n.y;
+
+  const px = rx * T - camX;
+  const py = ry * T - camY;
+
+  if(px + T < 0 || py + T < 0 || px > VW + T || py > VH + T) return;
+
+  ctx.fillStyle='rgba(0,0,0,0.18)';
+  ctx.beginPath();
+  ctx.ellipse(px+T/2,py+T-3,6,2.5,0,0,Math.PI*2);
+  ctx.fill();
+
+  const lb=((((ts+n.anim*10)/200)|0)%2===0)?2:0;
+  ctx.fillStyle='#2a2030';ctx.fillRect(px+10,py+22,5,8+lb);ctx.fillRect(px+17,py+22,5,8+(2-lb));
+  ctx.fillStyle='#201818';ctx.fillRect(px+9,py+28,6,2);ctx.fillRect(px+16,py+28,6,2);
+  ctx.fillStyle=n.col;ctx.fillRect(px+8,py+12,16,11);
+  ctx.fillStyle=n.col;ctx.fillRect(px+4,py+13,5,8);ctx.fillRect(px+23,py+13,5,8);
+  ctx.fillStyle='#c09060';ctx.fillRect(px+10,py+3,12,10);
+  ctx.fillStyle='#d0a070';ctx.fillRect(px+12,py+5,8,6);
+  ctx.fillStyle='#201008';ctx.fillRect(px+10,py+2,12,4);
+  ctx.fillStyle='#4a6080';ctx.fillRect(px+4,py+12,4,10);
+}
+// ── DRAW PLAYER ───────────────────────────────────────────────────────────────
+function drawCharacter(ctx, x, y) {
+  const c = characters[selectedCharacter];
+
+  const b = (pl.moving && pl.fr % 2 === 0) ? -1 : 0;
+  const legBob = (pl.moving && pl.fr % 2 === 0) ? 2 : 0;
+
+  // shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.25)';
+  ctx.beginPath();
+  ctx.ellipse(x + 16, y + 29, 8, 3, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // legs
+  ctx.fillStyle = c.skin;
+  ctx.fillRect(x + 10, y + 24 + b, 5, 8 + legBob);
+  ctx.fillRect(x + 17, y + 24 + b, 5, 8 + (2 - legBob));
+
+  // shoes
+  ctx.fillStyle = '#3a2010';
+  ctx.fillRect(x + 10, y + 30 + b, 5, 2);
+  ctx.fillRect(x + 17, y + 30 + b, 5, 2);
+
+  // body
+  ctx.fillStyle = c.shirt;
+  ctx.fillRect(x + 8, y + 14 + b, 16, 10);
+
+  // arms
+  ctx.fillStyle = c.skin;
+  ctx.fillRect(x + 5, y + 15 + b, 3, 9);
+  ctx.fillRect(x + 24, y + 15 + b, 3, 9);
+
+  if (selectedCharacter === "boy") {
+    ctx.fillStyle = c.tie;
+    ctx.fillRect(x + 15, y + 15 + b, 2, 8);
+
+    ctx.fillStyle = c.pants;
+    ctx.fillRect(x + 8, y + 23 + b, 16, 5);
+
+    ctx.fillStyle = c.bag;
+    ctx.fillRect(x + 9, y + 14 + b, 2, 10);
+  } else {
+    ctx.fillStyle = c.ribbon;
+    ctx.fillRect(x + 13, y + 15 + b, 6, 3);
+
+    ctx.fillStyle = c.skirt;
+    ctx.fillRect(x + 8, y + 21 + b, 16, 7);
+
+    ctx.fillStyle = c.bag;
+    ctx.fillRect(x + 21, y + 14 + b, 2, 10);
+  }
+
+  // head
+  ctx.fillStyle = c.skin;
+  ctx.fillRect(x + 10, y + 4 + b, 12, 11);
+
+  // face highlight
+  ctx.fillStyle = '#d8a060';
+  ctx.fillRect(x + 12, y + 6 + b, 8, 7);
+
+  // hair
+  ctx.fillStyle = c.hair;
+  ctx.fillRect(x + 9, y + 3 + b, 14, 4);
+
+  if (selectedCharacter === "boy") {
+    ctx.fillRect(x + 8, y + 6 + b, 2, 3);
+    ctx.fillRect(x + 22, y + 6 + b, 2, 3);
+  } else {
+    ctx.fillRect(x + 8, y + 5 + b, 2, 5);
+    ctx.fillRect(x + 22, y + 5 + b, 2, 5);
+    ctx.fillRect(x + 23, y + 7 + b, 3, 4);
+
+    ctx.fillStyle = c.ribbon;
+    ctx.fillRect(x + 10, y + 5 + b, 12, 1);
+  }
+
+  if (pl.dir === 2 || pl.dir === 0) {
+    ctx.fillStyle = '#2a1808';
+    ctx.fillRect(x + 13, y + 8 + b, 2, 2);
+    ctx.fillRect(x + 18, y + 8 + b, 2, 2);
+  }
+}
+
+function drawPlayer() {
+  const px = pl.x * T - camX;
+  const py = pl.y * T - camY;
+  drawCharacter(ctx, px, py);
+}
+
+// ── SUNLIGHT ──────────────────────────────────────────────────────────────────
+function drawSunlight(ts){
+  const z=getZone();
+  if(z!=='GEE Lobby'&&z!=='University Activity Center'){
+    ctx.save();
+    ctx.globalAlpha=0.015+0.008*Math.sin(ts*0.0003);
+    const rg=ctx.createLinearGradient(0,0,VW*0.6,VH);
+    rg.addColorStop(0,'rgba(255,240,180,0)');
+    rg.addColorStop(0.4,'rgba(255,240,180,1)');
+    rg.addColorStop(0.6,'rgba(255,240,180,0)');
+    ctx.fillStyle=rg;ctx.fillRect(0,0,VW,VH);
+    ctx.restore();
+  }
+}
+
+// ── DIALOGUE ──────────────────────────────────────────────────────────────────
+function showMsg(name,text,sub){
+  document.getElementById('dlg-name').textContent=name;
+  document.getElementById('dlg-text').textContent=text;
+  document.getElementById('dlg-sub').textContent=sub;
+  document.getElementById('dialogue').classList.add('open');
+}
+function closeMsg(){
+  document.getElementById('dialogue').classList.remove('open');
+  activeInteract=null;
+}
+
+// ── ZONE LABEL ────────────────────────────────────────────────────────────────
+function showZoneLabel(txt){
+  const el=document.getElementById('zone-label');
+  el.textContent=txt; el.classList.add('show');
+  zoneLabelTimer=2200;
+}
+
+// ── INTERACT ──────────────────────────────────────────────────────────────────
+function checkNear(){
+  nearInteract=null;
+  for(const it of INTERACT){
+    if(Math.abs(it.x-pl.x)<=1&&Math.abs(it.y-pl.y)<=1){nearInteract=it;break;}
+  }
+  document.getElementById('interact-prompt').classList.toggle('show',!!nearInteract);
+}
+
+function doInteract(){
+  checkNear();
+  if(!nearInteract) return;
+  const it=nearInteract;
+  if(it.type==='performance'){
+    openGH(); return;
+  }
+  showMsg('✦ '+it.name, it.desc, it.sub);
+  activeInteract=it;
+  itemsInteracted.add(it.id);
+}
+
+function checkDismiss(){
+  if(!activeInteract) return;
+  if(Math.max(Math.abs(activeInteract.x-pl.x),Math.abs(activeInteract.y-pl.y))>2) closeMsg();
+}
+
+// ── GUITAR HERO ───────────────────────────────────────────────────────────────
+const ghSong = document.getElementById('gh-song');
+const ghScoreDisplay = document.getElementById('gh-score');
+const ghLivesDisplay = document.getElementById('gh-lives');
+const ghRatingDisplay = document.getElementById('gh-rating');
+const ghProgressFill = document.getElementById('gh-progress-fill');
+
+let ghActive = false;
+let ghScore = 0;
+let ghLives = 5;
+let ghNotes = [];
+let ghPointer = 0;
+let ghStartTime = 0;
+
+function getGhHitY() {
+  const game = document.getElementById('gh-game');
+  const hitline = document.getElementById('gh-hitline');
+  const hitlineTop = hitline.offsetTop;
+  const hitlineHeight = hitline.offsetHeight;
+  return hitlineTop + hitlineHeight / 2;
+}
+const GH_TRAVEL = 2.3;
+const GH_WIN = 18000;
+
+// Friend's random chart logic
+const ghChart = [];
+let ghNextTime = 1.5;
+for (let i = 0; i < 1000; i++) {
+  ghChart.push({
+    time: ghNextTime,
+    lane: Math.floor(Math.random() * 4)
+  });
+  ghNextTime += 0.3 + Math.random() * 0.5;
+}
+
+function ghRating(text, color) {
+  ghRatingDisplay.textContent = text;
+  ghRatingDisplay.style.color = color;
+}
+
+function ghClearNotes() {
+  ghNotes.forEach(n => n.element.remove());
+  ghNotes = [];
+}
+
+function openGH() {
+  ghOpen = true;
+  gameActive = false;
+  document.getElementById('gh-overlay').classList.add('show');
+  document.getElementById('gh-win').classList.remove('show');
+  document.getElementById('gh-lose').classList.remove('show');
+  document.getElementById('gh-start-btn').style.display = 'block';
+  document.getElementById('dialogue').classList.remove('open');
+
+  ghSong.pause();
+  ghSong.currentTime = 0;
+  ghActive = false;
+  ghClearNotes();
+  ghScoreDisplay.textContent = '0';
+  ghLivesDisplay.textContent = '5';
+  ghRatingDisplay.textContent = '---';
+  ghProgressFill.style.width = '0%';
+}
+
+function closeGH() {
+  ghOpen = false;
+  ghActive = false;
+  gameActive = true;
+
+  ghSong.pause();
+  ghSong.currentTime = 0;
+
+  ghClearNotes();
+
+  // FORCE hide everything related to GH
+  document.getElementById('gh-overlay').classList.remove('show');
+  document.getElementById('gh-win').classList.remove('show');
+  document.getElementById('gh-lose').classList.remove('show');
+
+  // Reset UI
+  document.getElementById('gh-start-btn').style.display = 'block';
+}
+
+function startGH() {
+  if (ghActive) return;
+  ghStartTime = performance.now();
+  ghActive = true;
+  ghScore = 0;
+  ghLives = 5;
+  ghPointer = 0;
+
+  ghClearNotes();
+  document.getElementById('gh-win').classList.remove('show');
+  document.getElementById('gh-lose').classList.remove('show');
+  document.getElementById('gh-start-btn').style.display = 'none';
+
+  ghScoreDisplay.textContent = '0';
+  ghLivesDisplay.textContent = '5';
+  ghRating('START!', '#ffffff');
+  ghProgressFill.style.width = '0%';
+
+  ghSong.currentTime = 0;
+
+ghSong.play()
+  .then(() => {
+    requestAnimationFrame(ghLoop);
+  })
+  .catch(err => {
+    console.error('Audio failed to play:', err);
+    ghRating('AUDIO ERROR', '#ff3020');
+  });
+}
+function ghLoop() {
+  if (!ghActive) return;
+
+  if (ghScore >= GH_WIN) {
+    ghEnd(true);
+    return;
+  }
+
+  if (ghSong.ended) {
+    ghEnd(true);
+    return;
+  }
+
+  const currentTime = (performance.now() - ghStartTime) / 1000;
+  const duration = ghSong.duration || 120;
+  ghProgressFill.style.width = Math.min(100, (currentTime / duration) * 100) + '%';
+
+  while (ghPointer < ghChart.length && currentTime >= ghChart[ghPointer].time - GH_TRAVEL) {
+    const noteData = ghChart[ghPointer];
+    const div = document.createElement('div');
+    div.className = 'gh-note lane' + noteData.lane;
+    document.getElementById('gh-lane-' + noteData.lane).appendChild(div);
+
+    ghNotes.push({
+      element: div,
+      lane: noteData.lane,
+      targetTime: noteData.time,
+      y: -50
+    });
+
+    ghPointer++;
+  }
+
+  for (let i = ghNotes.length - 1; i >= 0; i--) {
+    const n = ghNotes[i];
+    const hitY = getGhHitY();
+    const timeElapsed = currentTime - (n.targetTime - GH_TRAVEL);
+    const progress = timeElapsed / GH_TRAVEL;
+
+    n.y = progress * hitY;
+    n.element.style.top = n.y + 'px';
+
+    if (n.y > hitY + 60) {
+      ghLives--;
+      ghLivesDisplay.textContent = ghLives;
+      ghRating('MISS', '#ff3020');
+
+      n.element.remove();
+      ghNotes.splice(i, 1);
+
+      if (ghLives <= 0) {
+        ghEnd(false);
+        return;
+      }
+    }
+  }
+
+  if (ghActive) requestAnimationFrame(ghLoop);
+}
+
+function ghRemove(index) {
+  ghScoreDisplay.textContent = ghScore;
+  ghNotes[index].element.remove();
+  ghNotes.splice(index, 1);
+}
+
+function ghHit(lane) {
+  if (!ghActive) return;
+
+  const btn = document.getElementById('gh-b' + lane);
+  if (btn) {
+    btn.classList.add('pressed');
+    setTimeout(() => btn.classList.remove('pressed'), 100);
+  }
+
+  const hitY = getGhHitY();
+
+  for (let i = 0; i < ghNotes.length; i++) {
+    const n = ghNotes[i];
+    if (n.lane !== lane) continue;
+
+    const noteCenterY = n.y + 18;
+    const diff = Math.abs(noteCenterY - hitY);
+
+    if (diff < 25) {
+      ghScore += 150;
+      ghRating('PERFECT!', '#00ffcc');
+      ghRemove(i);
+      return;
+    } else if (diff < 55) {
+      ghScore += 50;
+      ghRating('GOOD', '#ffd60a');
+      ghRemove(i);
+      return;
+    }
+  }
+}
+
+function ghEnd(win) {
+  ghActive = false;
+  ghSong.pause();
+  ghClearNotes();
+
+  if (win) {
+    ghRating('YOU WIN!', '#00ffcc');
+    document.getElementById('gh-win').classList.add('show');
+  } else {
+    ghRating('GAME OVER', '#ffffff');
+    document.getElementById('gh-lose').classList.add('show');
+  }
+}
+
+document.getElementById('gh-start-btn').addEventListener('click', startGH);
+document.getElementById('gh-retry-btn').addEventListener('click', () => {
+  document.getElementById('gh-lose').classList.remove('show');
+  startGH();
+});
+document.getElementById('gh-continue-btn').addEventListener('click', () => {
+  closeGH();
+  setTimeout(() => {
+    startCutscene(stage5AncestorCutscene, 'Ancestor.png', 'Emilio Aguila', 'end_screen');
+  }, 600);
+});
+document.getElementById('gh-close-btn').addEventListener('click', closeGH);
+document.getElementById('end-next-btn').addEventListener('click', () => {
+  window.location.href = 'Stage 6.html';
+});
+
+['gh-b0','gh-b1','gh-b2','gh-b3'].forEach((id, i) => {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.addEventListener('mousedown', () => ghHit(i));
+  el.addEventListener('touchstart', e => {
+    e.preventDefault();
+    ghHit(i);
+  }, { passive: false });
+});
+
+// ── ANCESTOR SCENE ────────────────────────────────────────────────────────────
+const playerName = selectedCharacter === "girl" ? "Maria" : "Juan";
+
+const stage5AncestorCutscene = [
+  {
+    speaker: "Emilio Aguila",
+    text: 'Hintay lang... mukha kang pamilyar. Ano ang pangalan mo?'
+  },
+  {
+    speaker: playerName,
+    text: 'Ako si ' + playerName + '. ' + playerName + ' Aguila.'
+  },
+  {
+    speaker: "Emilio Aguila",
+    text: 'Emilio. Emilio Aguila... Diyos ko. Para akong nakatingin sa sarili kong dugo.'
+  },
+  {
+    speaker: playerName,
+    text: 'Hindi ako mula ngayon. Galing ako sa hinaharap.'
+  },
+  {
+    speaker: "Emilio Aguila",
+    text: 'Kung ganoon... totoo pala. May darating ngang Aguila na hahanapin ang kasagutan.'
+  },
+  {
+    speaker: playerName,
+    text: 'Kayo po ba ang ninuno ko?'
+  },
+  {
+    speaker: "Emilio Aguila",
+    text: 'Oo. At marami akong dapat ipakita sa iyo. Halika.'
+  }
+];
+
+let cutsceneRightPortrait = 'Mang_Berting.png';
+let cutsceneRightAlt = 'Mang Berting';
+let cutsceneEndAction = 'resume';
+let gameMode = 'cutscene'; // start locked in cutscene
+let cutsceneIndex = 0;
+let activeCutscene = null;
+
+
+const stage5IntroCutscene = [
+  {
+    speaker: "Mang Berting",
+    text: "Here we are, hijo. Pamantasan ng Lungsod ng Maynila."
+  },
+  {
+    speaker: playerName,
+    text: "So this is PLM..."
+  },
+  {
+    speaker: "Mang Berting",
+    text: "Yes. A place of learning. Many stories pass through these halls."
+  },
+  {
+    speaker: playerName,
+    text: "You really think my answer is here?"
+  },
+  {
+    speaker: "Mang Berting",
+    text: "That letter led you here for a reason."
+  },
+  {
+    speaker: "Mang Berting",
+    text: "Go on. Look for your ancestor."
+  },
+  {
+    speaker: playerName,
+    text: "Thank you, Mang Berting."
+  },
+  {
+    speaker: "Mang Berting",
+    text: "Good luck, hijo. And if you return to your own time... do not forget us."
+  }
+];
+
+function startCutscene(lines, rightPortrait = 'Mang_Berting.png', rightAlt = 'Mang Berting', endAction = 'resume') {
+  gameMode = 'cutscene';
+  cutsceneIndex = 0;
+  activeCutscene = lines;
+  cutsceneRightPortrait = rightPortrait;
+  cutsceneRightAlt = rightAlt;
+  cutsceneEndAction = endAction;
+
+  document.getElementById('dialogue').classList.remove('open');
+  document.getElementById('interact-prompt').classList.remove('show');
+
+  const overlay = document.getElementById('cutscene-overlay');
+  overlay.classList.add('show');
+
+  const leftPortrait = document.getElementById('portrait-left');
+  const isGirl = selectedCharacter === 'girl';
+  leftPortrait.src = isGirl ? 'Maria.png' : 'Juan.png';
+  leftPortrait.alt = isGirl ? 'Maria' : 'Juan';
+
+  const rightPortraitEl = document.getElementById('portrait-right');
+  rightPortraitEl.src = cutsceneRightPortrait;
+  rightPortraitEl.alt = cutsceneRightAlt;
+
+  updateCutsceneFrame();
+}
+
+function updateCutsceneFrame() {
+  const line = activeCutscene[cutsceneIndex];
+  if (!line) return;
+
+  document.getElementById('cutscene-name').textContent = line.speaker;
+  document.getElementById('cutscene-text').textContent = line.text;
+
+  const leftPortrait = document.getElementById('portrait-left');
+  const rightPortrait = document.getElementById('portrait-right');
+
+  if (line.speaker === playerName) {
+    leftPortrait.style.opacity = '1';
+    rightPortrait.style.opacity = '0.45';
+  } else {
+    leftPortrait.style.opacity = '0.45';
+    rightPortrait.style.opacity = '1';
+  }
+}
+
+function advanceCutscene() {
+  if (gameMode !== 'cutscene') return;
+
+  cutsceneIndex++;
+
+  if (cutsceneIndex >= activeCutscene.length) {
+    endCutscene();
+    return;
+  }
+
+  updateCutsceneFrame();
+}
+
+function endCutscene() {
+  document.getElementById('cutscene-overlay').classList.remove('show');
+
+  if (cutsceneEndAction === 'end_screen') {
+    gameMode = 'play';
+    setTimeout(() => {
+      document.getElementById('end-screen').classList.add('show');
+    }, 300);
+    return;
+  }
+
+  gameMode = 'play';
+}
+
+// ── MAIN LOOP ─────────────────────────────────────────────────────────────────
+function loop(ts){
+  const dt=Math.min(ts-(lastTs||ts),50); lastTs=ts;
+  updateCam();
+  ctx.fillStyle='#2a4020';ctx.fillRect(0,0,VW,VH);
+  for(let ty=0;ty<MROWS;ty++) for(let tx=0;tx<MCOLS;tx++) drawTile(tx,ty,ts);
+  NPCS.forEach(n=>drawNPC(n,ts));
+  drawATM();
+  drawSparkles(ts);
+  if(gameActive) drawPlayer();
+  drawSunlight(ts);
+
+  if(zoneLabelTimer>0){
+    zoneLabelTimer-=dt;
+    if(zoneLabelTimer<=0) document.getElementById('zone-label').classList.remove('show');
+  }
+
+  const z=getZone();
+  if(z!==currentZone){
+  currentZone=z;
+  document.getElementById('zone-txt').textContent=z;
+  if(z!=='Open Area (OA)') showZoneLabel(z);
+    const hints={'Gate Entrance':'→ Walk through the PLM gate','GEE Lobby':'→ Head north through the lobby','University Activity Center':'→ Press E near the glowing star on stage!'};
+    document.getElementById('hint-txt').textContent=hints[z]||'';
+  }
+
+  if(gameActive && gameMode !== 'cutscene' && !stageIntroActive && !pl.moving){
+    let dx=0,dy=0;
+    if(keys_held['ArrowLeft']||keys_held['a']||keys_held['A'])      {dx=-1;pl.dir=3;}
+    else if(keys_held['ArrowRight']||keys_held['d']||keys_held['D']){dx=1; pl.dir=1;}
+    else if(keys_held['ArrowUp']||keys_held['w']||keys_held['W'])   {dy=-1;pl.dir=0;}
+    else if(keys_held['ArrowDown']||keys_held['s']||keys_held['S']) {dy=1; pl.dir=2;}
+    if(dx||dy){const nx=pl.x+dx,ny=pl.y+dy;if(walkable(nx,ny)){pl.moving=true;pl.mt=0;pl._tx=nx;pl._ty=ny;}}
+  } else if(pl.moving && gameActive && gameMode !== 'cutscene' && !stageIntroActive){
+    pl.mt+=dt;
+    if(pl.mt>=130){
+      pl.x=pl._tx;pl.y=pl._ty;pl.moving=false;pl.mt=0;pl.fr=(pl.fr+1)%4;
+      checkNear();checkDismiss();
+    }
+  }
+
+  if(!crowdTriggered && getZone() === 'Open Area (OA)'){
+  crowdTriggered = true;
+  }
+
+  if(crowdTriggered){
+  NPCS.forEach(n=>{
+    if(n.type !== 'north') return;
+
+    if(n.waitT > 0){
+      n.waitT -= dt;
+      return;
+    }
+
+    // finish current animated step
+    if(n.mt > 0){
+      n.mt -= dt;
+      if(n.mt <= 0){
+        n.x = n._tx;
+        n.y = n._ty;
+        n.mt = 0;
+        n.destX = undefined;
+        n.destY = undefined;
+      }
+      return;
+    }
+
+    // if reached UAC, reset
+    if(n.y <= n.goalY){
+      n.y = n.fy;
+      n.mt = 0;
+      n.destX = undefined;
+      n.destY = undefined;
+      n.waitT = 2000 + Math.random() * 3000;
+      return;
+    }
+
+    // try move one tile north
+    let nx = n.x;
+    let ny = n.y - 1;
+
+    if(!walkable(nx, ny)){
+      const side1 = n.x - 1;
+      const side2 = n.x + 1;
+
+      if(walkable(side1, n.y)){
+        nx = side1;
+        ny = n.y;
+      } else if(walkable(side2, n.y)){
+        nx = side2;
+        ny = n.y;
+      } else {
+        n.waitT = 150;
+        return;
+      }
+    }
+
+    // start animated step
+    n.destX = nx;
+    n.destY = ny;
+    n._tx = nx;
+    n._ty = ny;
+    n.mt = 280;
+  });
+}
+  requestAnimationFrame(loop);
+}
+
+// ── INPUT ─────────────────────────────────────────────────────────────────────
+document.addEventListener('keydown', e => {
+  if (stageIntroActive) {
+    e.preventDefault();
+    hideStageIntro();
+    return;
+  }
+
+  const k = e.key.toLowerCase();
+
+  if (ghOpen && ghActive && gameMode !== 'cutscene') {
+    const li = ['a','s','d','f'].indexOf(k);
+    if (li !== -1) {
+      ghHit(li);
+      e.preventDefault();
+      return;
+    }
+  }
+
+  keys_held[e.key] = true;
+
+  if ((e.key === 'e' || e.key === 'E') && !e.repeat) {
+    if (gameMode === 'cutscene') {
+      advanceCutscene();
+    } else if (gameActive) {
+      doInteract();
+    }
+  }
+
+  if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key)) {
+    e.preventDefault();
+  }
+});
+document.addEventListener('keyup',e=>{keys_held[e.key]=false;});
+
+const km={dup:'ArrowUp',ddown:'ArrowDown',dleft:'ArrowLeft',dright:'ArrowRight'};
+Object.entries(km).forEach(([id,k])=>{
+  const el=document.getElementById(id);if(!el)return;
+  el.addEventListener('touchstart',e=>{e.preventDefault();keys_held[k]=true;},{passive:false});
+  el.addEventListener('touchend',e=>{e.preventDefault();keys_held[k]=false;},{passive:false});
+  el.addEventListener('mousedown',()=>keys_held[k]=true);
+  el.addEventListener('mouseup',()=>keys_held[k]=false);
+});
+document.getElementById('ebtn').addEventListener('click',()=>{if(gameActive)doInteract();});
+document.getElementById('cutscene-overlay').addEventListener('click', () => {
+  if (gameMode === 'cutscene') advanceCutscene();
+});
+
+document.getElementById('stageIntro').addEventListener('click', () => {
+  if (stageIntroActive) hideStageIntro();
+});
+
+cv.addEventListener('click', () => {
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen().catch(err => {
+      console.log("Fullscreen failed:", err);
+    });
+  }
+});
+
+showStageIntro();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
